@@ -723,6 +723,42 @@
     .cal-cell.st-extra .cal-qty { color: var(--extra); }
     .cal-cell.unmarked .cal-qty { color: var(--dim); }
 
+    .cal-cell.bulk-selected {
+      box-shadow: 0 0 0 2.5px var(--groww), 0 4px 12px rgba(0, 208, 156, 0.28);
+      background: var(--groww-bg);
+      border-color: var(--groww);
+      opacity: 1;
+      transform: scale(0.96);
+    }
+
+    .bulk-bar {
+      display: none;
+      background: var(--surface-soft);
+      border: 1px solid var(--groww-border);
+      border-radius: 13px;
+      padding: 10px 11px;
+      margin-bottom: 11px;
+      animation: fadeUp 0.18s var(--spring);
+    }
+
+    .bulk-bar.open { display: block; }
+
+    .bulk-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .bulk-actions {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 7px;
+    }
+
     /* ================= DATE & DAY REGISTER LIST ================= */
     .log-row {
       display: flex;
@@ -1156,9 +1192,26 @@
 
         <!-- Monthly Calendar (All dates editable) -->
         <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
             <strong style="font-size:0.9rem;" data-i18n="calTitle">मासिक कैलेंडर (किसी भी तारीख पर टैप करें)</strong>
+            <button type="button" class="chip-btn accent" id="toggleBulkBtn" data-i18n="multiSelectBtn">एक साथ चुनें</button>
           </div>
+
+          <!-- Bulk Multi-Select Action Bar -->
+          <div class="bulk-bar" id="bulkBar">
+            <div class="bulk-top">
+              <span id="bulkCountTxt" class="tabular" style="color:var(--groww);">0 दिन चुने</span>
+              <div style="display:flex; gap:5px;">
+                <button type="button" class="chip-btn" id="bulkSelectAllBtn" data-i18n="selectAllMonth">पूरा महीना</button>
+                <button type="button" class="chip-btn" id="bulkClearBtn" data-i18n="clearSel">साफ़</button>
+              </div>
+            </div>
+            <div class="bulk-actions">
+              <button type="button" class="quick-btn active-normal" id="bulkApplyNormalBtn" data-i18n="applyNormalBtn">✓ सामान्य जोड़ें</button>
+              <button type="button" class="quick-btn active-absent" id="bulkApplyAbsentBtn" data-i18n="applyAbsentBtn">नागा (0 L)</button>
+            </div>
+          </div>
+
           <div class="cal-legend">
             <span class="leg-item"><span class="leg-dot" style="background:var(--groww);"></span><span data-i18n="legNormal">सामान्य</span></span>
             <span class="leg-item"><span class="leg-dot" style="background:var(--absent);"></span><span data-i18n="legAbsent">नागा (Absent)</span></span>
@@ -1462,6 +1515,14 @@
         absentBtn: "नागा (0 L)",
         extraBtn: "एक्स्ट्रा / बदलें",
         calTitle: "मासिक कैलेंडर (किसी भी तारीख पर टैप करें)",
+        multiSelectBtn: "एक साथ चुनें",
+        doneBtn: "बंद करें",
+        selectAllMonth: "पूरा महीना",
+        clearSel: "साफ़",
+        applyNormalBtn: "✓ सामान्य जोड़ें",
+        applyAbsentBtn: "नागा (0 L)",
+        selectedWord: "दिन चुने",
+        pickOneDateMsg: "कम से कम 1 तारीख चुनें।",
         legNormal: "सामान्य",
         legAbsent: "नागा (Absent)",
         legExtra: "एक्स्ट्रा / बदला हुआ",
@@ -1530,6 +1591,14 @@
         absentBtn: "Absent (0 L)",
         extraBtn: "Extra / Edit",
         calTitle: "Monthly Calendar (Tap any date)",
+        multiSelectBtn: "Multi-Select",
+        doneBtn: "Done",
+        selectAllMonth: "Full Month",
+        clearSel: "Clear",
+        applyNormalBtn: "✓ Mark Regular",
+        applyAbsentBtn: "Mark Absent",
+        selectedWord: "days selected",
+        pickOneDateMsg: "Select at least 1 date.",
         legNormal: "Regular",
         legAbsent: "Absent",
         legExtra: "Extra / Custom",
@@ -1582,6 +1651,8 @@
     let reportYear = now.getFullYear();
     let editingDateKey = null;
     let modalMode = "normal";
+    let bulkMode = false;
+    let bulkSelected = new Set();
 
     const $ = (id) => document.getElementById(id);
     const t = (k) => (I18N[lang] && I18N[lang][k]) || k;
@@ -2021,21 +2092,64 @@
 
       stats.days.forEach((rec) => {
         const isToday = rec.key === todayKey;
+        const isSel = bulkMode && bulkSelected.has(rec.key);
         const stClass =
           rec.status === "absent" ? "st-absent" :
           rec.status === "custom" ? "st-extra" :
           rec.status === "normal" ? "st-normal" : "unmarked";
 
-        const qtyText = rec.status === "absent" ? "0L" : rec.counted ? `${rec.qty}L` : "—";
+        const qtyText = isSel ? "✓" : (rec.status === "absent" ? "0L" : rec.counted ? `${rec.qty}L` : "—");
 
         html += `
-          <button type="button" class="cal-cell ${stClass} ${isToday ? "is-today" : ""}" onclick="window.openDay(${viewYear}, ${viewMonth}, ${rec.dayNum})">
+          <button type="button" class="cal-cell ${stClass} ${isToday ? "is-today" : ""} ${isSel ? "bulk-selected" : ""}" onclick="window.openDay(${viewYear}, ${viewMonth}, ${rec.dayNum})">
             <span class="cal-num tabular">${rec.dayNum}</span>
             <span class="cal-qty tabular">${qtyText}</span>
           </button>`;
       });
       $("calGrid").innerHTML = html;
+      updateBulkBarUI();
     }
+
+    function updateBulkBarUI() {
+      $("bulkBar").classList.toggle("open", bulkMode);
+      $("toggleBulkBtn").textContent = bulkMode ? t("doneBtn") : t("multiSelectBtn");
+      $("bulkCountTxt").textContent = `${bulkSelected.size} ${t("selectedWord")}`;
+    }
+
+    $("toggleBulkBtn").addEventListener("click", () => {
+      bulkMode = !bulkMode;
+      bulkSelected.clear();
+      renderAll();
+    });
+
+    $("bulkSelectAllBtn").addEventListener("click", () => {
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      for (let d = 1; d <= daysInMonth; d++) {
+        bulkSelected.add(toKey(viewYear, viewMonth, d));
+      }
+      renderAll();
+    });
+
+    $("bulkClearBtn").addEventListener("click", () => {
+      bulkSelected.clear();
+      renderAll();
+    });
+
+    function applyBulkStatus(status) {
+      if (bulkSelected.size === 0) return toast(t("pickOneDateMsg"));
+      bulkSelected.forEach((key) => {
+        bookData.overrides[key] =
+          status === "absent"
+            ? { status: "absent", qty: 0 }
+            : { status: "normal", qty: bookData.defaultQty };
+      });
+      bulkSelected.clear();
+      bulkMode = false;
+      saveAndNotify();
+    }
+
+    $("bulkApplyNormalBtn").addEventListener("click", () => applyBulkStatus("normal"));
+    $("bulkApplyAbsentBtn").addEventListener("click", () => applyBulkStatus("absent"));
 
     function renderRegisterList(stats) {
       $("regMonthTitle").textContent = `${MONTHS[lang][viewMonth]} ${viewYear}`;
@@ -2118,22 +2232,22 @@
     };
 
     // ================= NAVIGATION =================
-    document.querySelectorAll(".nav-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const tab = btn.dataset.tab;
-        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
-        document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "tab-" + tab));
-        if (tab === "year") renderYearView();
-      });
-    });
-
-    $("prevMonthBtn").addEventListener("click", () => { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderAll(); });
-    $("nextMonthBtn").addEventListener("click", () => { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderAll(); });
+    $("prevMonthBtn").addEventListener("click", () => { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } bulkSelected.clear(); renderAll(); });
+    $("nextMonthBtn").addEventListener("click", () => { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } bulkSelected.clear(); renderAll(); });
     $("prevYearBtn").addEventListener("click", () => { reportYear--; renderYearView(); });
     $("nextYearBtn").addEventListener("click", () => { reportYear++; renderYearView(); });
 
     // ================= DAY EDITOR MODAL =================
-    window.openDay = (y, m, d) => openDayModal(y, m, d, null);
+    window.openDay = (y, m, d) => {
+      if (bulkMode) {
+        const key = toKey(y, m, d);
+        if (bulkSelected.has(key)) bulkSelected.delete(key);
+        else bulkSelected.add(key);
+        renderAll();
+        return;
+      }
+      openDayModal(y, m, d, null);
+    };
 
     function openDayModal(y, m, d, forceMode) {
       const rec = getDayRecord(y, m, d);
