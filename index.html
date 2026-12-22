@@ -920,7 +920,8 @@
       pointer-events: none;
       transition: all 0.22s var(--spring);
       z-index: 120;
-      white-space: nowrap;
+      max-width: 92vw;
+      text-align: center;
     }
     .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 
@@ -1307,7 +1308,7 @@
       onSnapshot
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-    // ================= FIREBASE CONFIG (SAME PROJECT AS NYOTA BOOK, SEPARATE COLLECTION) =================
+    // ================= FIREBASE CONFIG (USES EXISTING nyota_books RULES WITH hb_ PREFIX) =================
     const firebaseConfig = {
       apiKey: "AIzaSyAfyQIpA2zcwQ1FFSWPGHTQTTZ-4ivLNBs",
       authDomain: "nyota-book.firebaseapp.com",
@@ -1318,7 +1319,9 @@
       measurementId: "G-PDS4JLF6X3"
     };
 
-    const COLLECTION_NAME = "hisaab_milk_books";
+    // Stored inside nyota_books with "hb_" prefix so existing Firestore security rules allow it immediately without mixing with Nyota Book
+    const COLLECTION_NAME = "nyota_books";
+    const DOC_PREFIX = "hb_";
     const RECENT_KEY = "hisaabbook_recent_v1";
     const PREF_KEY = "hisaabbook_prefs_v1";
 
@@ -1332,7 +1335,7 @@
       db = getFirestore(app);
     }
 
-    const getBookRef = (familyId) => doc(db, COLLECTION_NAME, familyId);
+    const getBookRef = (familyId) => doc(db, COLLECTION_NAME, DOC_PREFIX + familyId);
 
     // ================= TRANSLATIONS =================
     const MONTHS = {
@@ -1475,6 +1478,7 @@
     let activeFamilyId = null;
     let unsubscribeDoc = null;
     let bookData = {
+      appType: "hisaabbook",
       pin: "",
       rate: 60,
       defaultQty: 1,
@@ -1533,7 +1537,7 @@
       el.textContent = msg;
       el.classList.add("show");
       clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.remove("show"), 2400);
+      toast._t = setTimeout(() => el.classList.remove("show"), 3000);
     }
 
     // ================= DARK / LIGHT MODE =================
@@ -1581,12 +1585,7 @@
     // ================= FIRESTORE LIVE SYNC =================
     async function persistBook() {
       if (!activeFamilyId) return;
-      try {
-        await setDoc(getBookRef(activeFamilyId), bookData, { merge: true });
-      } catch (err) {
-        console.error("Save error:", err);
-        toast(lang === "hi" ? "सिंक करने में समस्या आई।" : "Sync error.");
-      }
+      await setDoc(getBookRef(activeFamilyId), bookData, { merge: true });
     }
 
     function subscribeToFamilyBook(fid) {
@@ -1603,6 +1602,7 @@
           if (snap.exists()) {
             const d = snap.data();
             bookData = {
+              appType: "hisaabbook",
               pin: String(d.pin || ""),
               rate: Number(d.rate || 60),
               defaultQty: Number(d.defaultQty || 1),
@@ -1619,7 +1619,7 @@
         },
         (err) => {
           console.error("Snapshot error:", err);
-          $("syncStatusTxt").textContent = lang === "hi" ? "कनेक्शन त्रुटि" : "Connection error";
+          $("syncStatusTxt").textContent = lang === "hi" ? `सिंक त्रुटि (${err.code || "net"})` : `Sync error (${err.code || "net"})`;
         }
       );
     }
@@ -1646,7 +1646,16 @@
           toast(lang === "hi" ? "यह ID पहले से मौजूद है — दूसरी ID चुनें या लॉगिन करें।" : "ID already taken. Choose another or Join.");
           return;
         }
-        bookData = { pin, rate, defaultQty: qty, startDate, vendor, overrides: {}, createdAt: new Date().toISOString() };
+        bookData = {
+          appType: "hisaabbook",
+          pin,
+          rate,
+          defaultQty: qty,
+          startDate,
+          vendor,
+          overrides: {},
+          createdAt: new Date().toISOString()
+        };
         activeFamilyId = fid;
         await persistBook();
         saveRecentBook(fid, vendor || fid);
@@ -1659,8 +1668,9 @@
         subscribeToFamilyBook(fid);
         toast(t("savedToast"));
       } catch (err) {
-        console.error(err);
-        toast(lang === "hi" ? "बुक बनाने में दिक्कत आई।" : "Failed to create book.");
+        console.error("Create error:", err);
+        const code = err && err.code ? ` (${err.code})` : "";
+        toast(lang === "hi" ? `बुक बनाने में दिक्कत आई${code}` : `Failed to create book${code}`);
       } finally {
         btn.disabled = false;
       }
@@ -1703,8 +1713,9 @@
         } catch (_) {}
         subscribeToFamilyBook(fid);
       } catch (err) {
-        console.error(err);
-        toast(lang === "hi" ? "लॉगिन में दिक्कत आई।" : "Could not open book.");
+        console.error("Join error:", err);
+        const code = err && err.code ? ` (${err.code})` : "";
+        toast(lang === "hi" ? `लॉगिन में दिक्कत आई${code}` : `Could not open book${code}`);
       } finally {
         btn.disabled = false;
       }
@@ -1820,18 +1831,25 @@
       $("todayExtraBtn").className = "quick-btn " + (rec.status === "custom" ? "active-extra" : "");
     }
 
-    $("todayNormalBtn").addEventListener("click", async () => {
-      bookData.overrides[todayKey] = { status: "normal", qty: bookData.defaultQty };
+    async function saveAndNotify() {
       renderAll();
-      await persistBook();
-      toast(t("savedToast"));
+      try {
+        await persistBook();
+        toast(t("savedToast"));
+      } catch (err) {
+        console.error(err);
+        toast(lang === "hi" ? `सिंक त्रुटि (${err.code || "error"})` : `Sync error (${err.code || "error"})`);
+      }
+    }
+
+    $("todayNormalBtn").addEventListener("click", () => {
+      bookData.overrides[todayKey] = { status: "normal", qty: bookData.defaultQty };
+      saveAndNotify();
     });
 
-    $("todayAbsentBtn").addEventListener("click", async () => {
+    $("todayAbsentBtn").addEventListener("click", () => {
       bookData.overrides[todayKey] = { status: "absent", qty: 0 };
-      renderAll();
-      await persistBook();
-      toast(t("savedToast"));
+      saveAndNotify();
     });
 
     $("todayExtraBtn").addEventListener("click", () => {
@@ -2008,7 +2026,7 @@
     $("closeDayModal").addEventListener("click", () => $("dayModal").classList.remove("open"));
     $("dayModal").addEventListener("click", (e) => { if (e.target === $("dayModal")) $("dayModal").classList.remove("open"); });
 
-    $("saveDayBtn").addEventListener("click", async () => {
+    $("saveDayBtn").addEventListener("click", () => {
       if (!editingDateKey) return;
       if (modalMode === "normal") {
         bookData.overrides[editingDateKey] = { status: "normal", qty: bookData.defaultQty };
@@ -2020,9 +2038,7 @@
         bookData.overrides[editingDateKey] = { status: "custom", qty: q };
       }
       $("dayModal").classList.remove("open");
-      renderAll();
-      await persistBook();
-      toast(t("savedToast"));
+      saveAndNotify();
     });
 
     // ================= EDIT PLAN MODAL =================
@@ -2036,16 +2052,14 @@
     $("closePlanModal").addEventListener("click", () => $("planModal").classList.remove("open"));
     $("planModal").addEventListener("click", (e) => { if (e.target === $("planModal")) $("planModal").classList.remove("open"); });
 
-    $("editPlanForm").addEventListener("submit", async (e) => {
+    $("editPlanForm").addEventListener("submit", (e) => {
       e.preventDefault();
       bookData.rate = Number($("epRate").value) || 60;
       bookData.defaultQty = Number($("epQty").value) || 1;
       bookData.startDate = $("epStart").value || todayKey;
       bookData.vendor = $("epVendor").value.trim();
       $("planModal").classList.remove("open");
-      renderAll();
-      await persistBook();
-      toast(t("savedToast"));
+      saveAndNotify();
     });
 
     // ================= FAMILY SHARE MODAL =================
