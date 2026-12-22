@@ -1,0 +1,2280 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HisaabBook | दूध हिसाब रजिस्टर</title>
+
+  <!-- Direct Mobile PDF Generation Libraries (No Printer Required) -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <style>
+    :root {
+      /* Groww-Inspired Light Palette */
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-soft: #f8f9fb;
+      --border: #ebedf0;
+      --border-strong: #d5dae2;
+      --text: #1e2232;
+      --muted: #6c7080;
+      --dim: #9aa0ae;
+      --groww: #00b386;
+      --groww-bright: #00d09c;
+      --groww-bg: #e5faf5;
+      --groww-border: #a7f0dc;
+      --absent: #eb5b3c;
+      --absent-bg: #fff1ee;
+      --absent-border: #ffd0c6;
+      --extra: #5367ff;
+      --extra-bg: #eef0ff;
+      --extra-border: #c9d0ff;
+      --radius: 18px;
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Groww-Inspired Dark Palette */
+    body.dark {
+      --bg: #121216;
+      --surface: #1b1c22;
+      --surface-soft: #23252d;
+      --border: #2c2f3a;
+      --border-strong: #3b3f4e;
+      --text: #f3f4f6;
+      --muted: #a0a6b8;
+      --dim: #747b8f;
+      --groww: #00d09c;
+      --groww-bright: #2ee5b5;
+      --groww-bg: rgba(0, 208, 156, 0.13);
+      --groww-border: rgba(0, 208, 156, 0.36);
+      --absent: #ff6b4a;
+      --absent-bg: rgba(255, 107, 74, 0.14);
+      --absent-border: rgba(255, 107, 74, 0.38);
+      --extra: #7c8cff;
+      --extra-bg: rgba(124, 140, 255, 0.14);
+      --extra-border: rgba(124, 140, 255, 0.38);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", "Nirmala UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    body.in-app {
+      padding-bottom: 90px;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ================= CLASSIC AMAZON-STYLE INTRO SPLASH ================= */
+    #splashScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #0e1015;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: opacity 0.55s ease, visibility 0.55s ease;
+    }
+
+    #splashScreen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-logo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: splashPop 0.75s var(--spring) both;
+    }
+
+    .splash-wordmark {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(2.2rem, 8vw, 3.2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      line-height: 1;
+    }
+
+    .splash-wordmark span {
+      color: #00d09c;
+      font-style: italic;
+    }
+
+    .splash-swoosh {
+      width: 190px;
+      height: 28px;
+      margin-top: 2px;
+      overflow: visible;
+    }
+
+    .splash-swoosh path {
+      stroke-dasharray: 260;
+      stroke-dashoffset: 260;
+      animation: drawSwoosh 0.9s 0.28s var(--spring) forwards;
+    }
+
+    .splash-tag {
+      font-size: 0.78rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #8b92a6;
+      opacity: 0;
+      animation: fadeOnly 0.6s 0.55s ease forwards;
+    }
+
+    @keyframes splashPop {
+      from { opacity: 0; transform: scale(0.88) translateY(14px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @keyframes drawSwoosh {
+      to { stroke-dashoffset: 0; }
+    }
+
+    @keyframes fadeOnly {
+      to { opacity: 1; }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ================= AUTH / SETUP SCREEN ================= */
+    #setupView {
+      min-height: 100vh;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 14px;
+      background: var(--bg);
+    }
+
+    .setup-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px 20px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.08);
+      animation: fadeUp 0.3s var(--spring);
+    }
+
+    .brand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      font-size: 1.08rem;
+      color: var(--text);
+    }
+
+    .hb-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--groww-bright) 0%, var(--groww) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0b1411;
+      font-family: Georgia, serif;
+      font-weight: 900;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .controls-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lang-pill {
+      display: inline-flex;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .lang-btn.active {
+      background: var(--surface);
+      color: var(--groww);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    .icon-pill {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 4px;
+      border-radius: 13px;
+      margin-bottom: 18px;
+    }
+
+    .auth-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 9px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .auth-tab.active {
+      background: var(--surface);
+      color: var(--groww);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .setup-title {
+      font-size: 1.32rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 5px;
+    }
+
+    .setup-sub {
+      font-size: 0.83rem;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 16px;
+    }
+
+    .field { margin-bottom: 13px; }
+    .field label {
+      display: block;
+      font-size: 0.77rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .input {
+      width: 100%;
+      padding: 11px 13px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.93rem;
+      font-weight: 600;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .input:focus {
+      outline: none;
+      border-color: var(--groww);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px rgba(0, 179, 134, 0.15);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-groww {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 12px;
+      background: var(--groww);
+      color: #091310;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: filter 0.16s ease, transform 0.14s var(--spring);
+    }
+
+    .btn-groww:hover { filter: brightness(1.06); }
+    .btn-groww:active { transform: scale(0.98); }
+    .btn-groww:disabled { opacity: 0.55; cursor: wait; }
+
+    .sync-hint {
+      margin-top: 12px;
+      font-size: 0.74rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.45;
+    }
+
+    .recent-wrap {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .recent-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 11px;
+      border-radius: 11px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      margin-top: 7px;
+      cursor: pointer;
+    }
+
+    .recent-item:hover {
+      border-color: var(--groww);
+    }
+
+    /* ================= MAIN APP HEADER ================= */
+    #appView { display: none; }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: 11px 14px;
+    }
+
+    .topbar-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--groww);
+      background: var(--groww-bg);
+      color: var(--groww);
+    }
+
+    .chip-btn.accent {
+      background: var(--groww-bg);
+      border-color: var(--groww-border);
+      color: var(--groww);
+    }
+
+    .sync-bar {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 7px 14px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .live-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--groww);
+      margin-right: 5px;
+    }
+
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 12px 14px 24px;
+    }
+
+    .panel { display: none; }
+    .panel.active {
+      display: block;
+      animation: fadeUp 0.24s var(--spring);
+    }
+
+    /* ================= CARDS & SUMMARY ================= */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .month-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .month-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-circle {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-circle:hover {
+      border-color: var(--groww);
+      color: var(--groww);
+    }
+
+    .month-label {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .portfolio-amount {
+      font-size: 1.9rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+
+    .portfolio-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .pill-tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .pill-tag.green { background: var(--groww-bg); color: var(--groww); }
+    .pill-tag.red { background: var(--absent-bg); color: var(--absent); }
+    .pill-tag.blue { background: var(--extra-bg); color: var(--extra); }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .metric-lbl { font-size: 0.7rem; color: var(--muted); margin-bottom: 2px; }
+    .metric-val { font-size: 0.95rem; font-weight: 800; color: var(--text); }
+
+    /* PDF & WhatsApp Action Bar */
+    .export-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 13px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .exp-btn {
+      padding: 9px 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .exp-btn.wa {
+      background: var(--groww-bg);
+      border-color: var(--groww-border);
+      color: var(--groww);
+    }
+
+    .exp-btn:disabled { opacity: 0.55; cursor: wait; }
+
+    /* ================= TODAY 1-TAP CONTROL ================= */
+    .today-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .today-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .today-date { font-size: 0.88rem; font-weight: 800; color: var(--text); }
+
+    .today-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .quick-btn {
+      padding: 9px 6px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s var(--spring);
+    }
+
+    .quick-btn.active-normal { background: var(--groww-bg); border-color: var(--groww); color: var(--groww); }
+    .quick-btn.active-absent { background: var(--absent-bg); border-color: var(--absent); color: var(--absent); }
+    .quick-btn.active-extra { background: var(--extra-bg); border-color: var(--extra); color: var(--extra); }
+
+    /* ================= CALENDAR GRID ================= */
+    .cal-legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+    .leg-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      text-align: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--dim);
+      margin-bottom: 6px;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+
+    .cal-cell {
+      aspect-ratio: 1 / 1.08;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      transition: transform 0.14s var(--spring), border-color 0.14s ease;
+      padding: 2px;
+    }
+
+    .cal-cell:hover { transform: translateY(-1px); border-color: var(--groww); }
+    .cal-cell:active { transform: scale(0.95); }
+
+    .cal-cell.empty-cell {
+      border: none;
+      background: transparent;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .cal-cell.unmarked { opacity: 0.7; }
+    .cal-cell.is-today { box-shadow: 0 0 0 2px var(--text); opacity: 1; }
+    .cal-cell.st-normal { background: var(--groww-bg); border-color: var(--groww-border); opacity: 1; }
+    .cal-cell.st-absent { background: var(--absent-bg); border-color: var(--absent-border); opacity: 1; }
+    .cal-cell.st-extra { background: var(--extra-bg); border-color: var(--extra-border); opacity: 1; }
+
+    .cal-num { font-size: 0.8rem; font-weight: 800; color: var(--text); line-height: 1; }
+    .cal-qty { font-size: 0.65rem; font-weight: 700; color: var(--groww); line-height: 1; }
+    .cal-cell.st-absent .cal-qty { color: var(--absent); }
+    .cal-cell.st-extra .cal-qty { color: var(--extra); }
+    .cal-cell.unmarked .cal-qty { color: var(--dim); }
+
+    /* ================= DATE & DAY REGISTER LIST ================= */
+    .log-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 4px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .log-row:last-child { border-bottom: none; }
+    .log-date { font-size: 0.88rem; font-weight: 700; color: var(--text); }
+    .log-day { font-size: 0.74rem; color: var(--muted); margin-top: 2px; }
+    .log-right { text-align: right; }
+    .log-amt { font-size: 0.92rem; font-weight: 800; color: var(--text); }
+    .log-qty { font-size: 0.74rem; font-weight: 700; margin-top: 2px; }
+
+    /* ================= YEARLY BAR CHART & BREAKDOWN ================= */
+    .year-chart {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 5px;
+      align-items: end;
+      height: 145px;
+      padding: 14px 4px 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .bar-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+      justify-content: flex-end;
+      cursor: pointer;
+    }
+
+    .bar-fill {
+      width: 100%;
+      max-width: 22px;
+      border-radius: 6px 6px 2px 2px;
+      background: var(--groww-border);
+      min-height: 4px;
+      transition: height 0.35s var(--spring), background 0.16s ease;
+    }
+
+    .bar-col.active-month .bar-fill,
+    .bar-col:hover .bar-fill { background: var(--groww); }
+    .bar-lbl { font-size: 0.64rem; font-weight: 700; color: var(--muted); }
+
+    .month-summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 11px 4px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .month-summary-row:last-child { border-bottom: none; }
+    .ms-name { font-size: 0.88rem; font-weight: 700; color: var(--text); }
+    .ms-sub { font-size: 0.73rem; color: var(--muted); margin-top: 2px; }
+    .ms-amt { font-size: 0.92rem; font-weight: 800; color: var(--groww); }
+
+    /* ================= CREATOR CREDIT FOOTER ================= */
+    .creator-credit {
+      text-align: center;
+      padding: 16px 12px 10px;
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .creator-credit strong {
+      color: var(--text);
+      font-weight: 800;
+    }
+
+    /* ================= BOTTOM TAB BAR ================= */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: center;
+      z-index: 30;
+    }
+
+    .bottom-nav-inner {
+      width: 100%;
+      max-width: 560px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 6px 8px 8px;
+    }
+
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--groww); }
+
+    /* ================= MODALS ================= */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 14, 22, 0.58);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 100;
+    }
+    .modal-bg.open { display: flex; }
+
+    .sheet {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      padding: 20px 18px 24px;
+      box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.28);
+      animation: fadeUp 0.22s var(--spring);
+    }
+
+    .sheet-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .sheet-title { font-size: 1.02rem; font-weight: 800; color: var(--text); }
+    .sheet-sub { font-size: 0.78rem; color: var(--muted); }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .mode-btn {
+      padding: 11px 6px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .mode-btn.sel-normal { background: var(--groww-bg); border-color: var(--groww); color: var(--groww); }
+    .mode-btn.sel-absent { background: var(--absent-bg); border-color: var(--absent); color: var(--absent); }
+    .mode-btn.sel-extra { background: var(--extra-bg); border-color: var(--extra); color: var(--extra); }
+
+    .preset-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
+    .preset-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .preset-pill:hover { border-color: var(--extra); color: var(--extra); background: var(--extra-bg); }
+
+    .share-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 0.78rem;
+      word-break: break-all;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text);
+      color: var(--surface);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s var(--spring);
+      z-index: 120;
+      white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    /* Offscreen Clean PDF Render Sheet */
+    #pdfSheet {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 794px;
+      background: #ffffff;
+      color: #1e2232;
+      padding: 32px;
+      font-family: system-ui, -apple-system, "Noto Sans Devanagari", sans-serif;
+    }
+  </style>
+</head>
+<body class="dark">
+
+  <!-- ================= 1. CLASSIC AMAZON-STYLE INTRO SPLASH ================= -->
+  <div id="splashScreen" aria-label="HisaabBook Intro">
+    <div class="splash-logo-wrap">
+      <div class="splash-wordmark">Hisaab<span>Book</span></div>
+      <svg class="splash-swoosh" viewBox="0 0 220 34" fill="none" aria-hidden="true">
+        <path d="M18 10 Q110 34 198 11" stroke="#00d09c" stroke-width="4" stroke-linecap="round"/>
+        <path d="M186 7 L202 11 L191 22" stroke="#00d09c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="splash-tag">Smart Family Dairy Ledger</div>
+  </div>
+
+  <!-- ================= 2. FAMILY ID + PIN LOGIN / SETUP ================= -->
+  <section id="setupView">
+    <div class="setup-box">
+      <div class="brand-row">
+        <div class="brand">
+          <span class="hb-mark">H</span>
+          <span style="font-family:Georgia,serif; font-size:1.15rem;">HisaabBook</span>
+        </div>
+        <div class="controls-inline">
+          <div class="lang-pill">
+            <button type="button" class="lang-btn active" data-lang="hi">हिन्दी</button>
+            <button type="button" class="lang-btn" data-lang="en">EN</button>
+          </div>
+          <button type="button" class="icon-pill theme-toggle" title="Dark / Light Mode">☀️</button>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-auth="create" data-i18n="tabCreate">नई बुक बनाएँ</button>
+        <button type="button" class="auth-tab" data-auth="join" data-i18n="tabJoin">परिवार ID से खोलें</button>
+      </div>
+
+      <!-- CREATE NEW FAMILY BOOK -->
+      <form id="createForm">
+        <h1 class="setup-title" data-i18n="setupTitle">अपना दूध हिसाब शुरू करें</h1>
+        <p class="setup-sub" data-i18n="setupSub">एक ID और PIN बनाएँ — घर के सभी सदस्य इसी ID व लिंक से एक ही हिसाब देख व अपडेट कर सकेंगे।</p>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="createId" data-i18n="familyIdLbl">परिवार ID चुनें *</label>
+            <input type="text" id="createId" class="input" placeholder="e.g. home101" required autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="createPin" data-i18n="pinLbl">4-अंक का PIN *</label>
+            <input type="password" id="createPin" class="input tabular" placeholder="••••" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" required autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="planRate" data-i18n="rateLbl">दूध का रेट (₹ / लीटर) *</label>
+            <input type="number" id="planRate" class="input tabular" value="60" min="1" step="any" required />
+          </div>
+          <div class="field">
+            <label for="planQty" data-i18n="dailyQtyLbl">रोज़ की मात्रा (लीटर) *</label>
+            <input type="number" id="planQty" class="input tabular" value="1" min="0.25" step="0.25" required />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="planStartDate" data-i18n="startDateLbl">शुरू करने की तारीख *</label>
+            <input type="date" id="planStartDate" class="input tabular" required />
+          </div>
+          <div class="field">
+            <label for="planVendor" data-i18n="vendorLbl">डेयरी / नाम (वैकल्पिक)</label>
+            <input type="text" id="planVendor" class="input" data-placeholder="vendorPh" placeholder="दूधवाला ABC" autocomplete="off" />
+          </div>
+        </div>
+
+        <button type="submit" class="btn-groww" id="createSubmitBtn" data-i18n="startBtn">बुक बनाएँ और शुरू करें</button>
+      </form>
+
+      <!-- JOIN EXISTING FAMILY BOOK -->
+      <form id="joinForm" style="display:none;">
+        <h1 class="setup-title" data-i18n="joinTitle">परिवार की बुक खोलें</h1>
+        <p class="setup-sub" data-i18n="joinSub">अपनी परिवार ID (या शेयर लिंक) और 4-अंक का PIN डालकर लाइव हिसाब खोलें।</p>
+
+        <div class="field">
+          <label for="joinId" data-i18n="familyIdOrLinkLbl">परिवार ID या लिंक *</label>
+          <input type="text" id="joinId" class="input" placeholder="e.g. home101" required autocomplete="off" />
+        </div>
+
+        <div class="field">
+          <label for="joinPin" data-i18n="pinLbl">4-अंक का PIN *</label>
+          <input type="password" id="joinPin" class="input tabular" placeholder="••••" maxlength="4" inputmode="numeric" required autocomplete="off" />
+        </div>
+
+        <button type="submit" class="btn-groww" id="joinSubmitBtn" data-i18n="openBookBtn">बुक खोलें</button>
+      </form>
+
+      <div class="recent-wrap" id="recentBooksWrap" style="display:none;">
+        <div style="font-size:0.74rem; color:var(--muted); font-weight:700;" data-i18n="recentBooksLbl">हाल की बुक्स</div>
+        <div id="recentBooksList"></div>
+      </div>
+
+      <div class="sync-hint">Firebase क्लाउड सिंक चालू • परिवार के सभी फोन पर लाइव अपडेट</div>
+    </div>
+
+    <footer class="creator-credit">Created by <strong>Shubham</strong></footer>
+  </section>
+
+  <!-- ================= 3. MAIN APP VIEW ================= -->
+  <div id="appView">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="hb-mark">H</span>
+          <div style="min-width:0;">
+            <div style="font-size:0.95rem; font-weight:800; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" id="headerTitle">HisaabBook</div>
+            <div style="font-size:0.7rem; color:var(--muted);" id="headerPlanSub" class="tabular">₹60/L • 1L/दिन</div>
+          </div>
+        </div>
+        <div class="top-right">
+          <button type="button" class="chip-btn accent" id="openShareFamilyBtn" data-i18n="shareFamilyBtn">परिवार शेयर</button>
+          <button type="button" class="icon-pill theme-toggle" title="Dark / Light Mode">☀️</button>
+          <div class="lang-pill">
+            <button type="button" class="lang-btn active" data-lang="hi">हि</button>
+            <button type="button" class="lang-btn" data-lang="en">EN</button>
+          </div>
+          <button type="button" class="chip-btn" id="editPlanBtn" data-i18n="editPlan">प्लान</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="sync-bar">
+      <span><span class="live-dot" id="syncDot"></span><span id="syncStatusTxt">लाइव सिंक चालू</span></span>
+      <span class="tabular" id="familyIdBadge">ID: —</span>
+    </div>
+
+    <main class="container">
+      <!-- ================= TAB 1: MONTHLY CALENDAR ================= -->
+      <section class="panel active" id="tab-month">
+        <div class="card">
+          <div class="month-bar">
+            <div class="month-nav">
+              <button type="button" class="icon-circle" id="prevMonthBtn" aria-label="Previous Month">‹</button>
+              <span class="month-label" id="activeMonthLabel">दिसंबर 2026</span>
+              <button type="button" class="icon-circle" id="nextMonthBtn" aria-label="Next Month">›</button>
+            </div>
+            <button type="button" class="chip-btn" id="switchAccountBtn" data-i18n="switchBookBtn">ID बदलें</button>
+          </div>
+
+          <div class="portfolio-amount tabular" id="mTotalBill">₹0</div>
+          <div class="portfolio-sub">
+            <span class="pill-tag green tabular" id="mTotalLitres">0 L</span>
+            <span class="pill-tag red tabular" id="mAbsentTag">0 नागा</span>
+            <span class="pill-tag blue tabular" id="mExtraTag">+0 L एक्स्ट्रा</span>
+          </div>
+
+          <div class="metrics-row tabular">
+            <div>
+              <div class="metric-lbl" data-i18n="daysCounted">हिसाब के दिन</div>
+              <div class="metric-val" id="mActiveDays">0</div>
+            </div>
+            <div>
+              <div class="metric-lbl" data-i18n="rateShort">रेट</div>
+              <div class="metric-val" id="mRateVal">₹60/L</div>
+            </div>
+            <div>
+              <div class="metric-lbl" data-i18n="dailyShort">रोज़ाना प्लान</div>
+              <div class="metric-val" id="mDefaultQty">1 L</div>
+            </div>
+          </div>
+
+          <!-- Direct PDF Save & WhatsApp Share PDF -->
+          <div class="export-row">
+            <button type="button" class="exp-btn" id="downloadPdfBtn">
+              <span data-i18n="downloadPdfBtn">📄 PDF डाउनलोड</span>
+            </button>
+            <button type="button" class="exp-btn wa" id="waPdfBtn">
+              <span data-i18n="waPdfBtn">📲 WhatsApp PDF भेजें</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Today's 1-Tap Control -->
+        <div class="today-card">
+          <div class="today-head">
+            <span class="today-date" id="todayLabel">आज</span>
+            <span class="pill-tag green tabular" id="todayStatusBadge">1 L</span>
+          </div>
+          <div class="today-actions">
+            <button type="button" class="quick-btn" id="todayNormalBtn" data-i18n="normalBtn">सामान्य</button>
+            <button type="button" class="quick-btn" id="todayAbsentBtn" data-i18n="absentBtn">नागा (0 L)</button>
+            <button type="button" class="quick-btn" id="todayExtraBtn" data-i18n="extraBtn">एक्स्ट्रा / बदलें</button>
+          </div>
+        </div>
+
+        <!-- Monthly Calendar (All dates editable) -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong style="font-size:0.9rem;" data-i18n="calTitle">मासिक कैलेंडर (किसी भी तारीख पर टैप करें)</strong>
+          </div>
+          <div class="cal-legend">
+            <span class="leg-item"><span class="leg-dot" style="background:var(--groww);"></span><span data-i18n="legNormal">सामान्य</span></span>
+            <span class="leg-item"><span class="leg-dot" style="background:var(--absent);"></span><span data-i18n="legAbsent">नागा (Absent)</span></span>
+            <span class="leg-item"><span class="leg-dot" style="background:var(--extra);"></span><span data-i18n="legExtra">एक्स्ट्रा / बदला हुआ</span></span>
+          </div>
+          <div class="cal-weekdays" id="calWeekdays"></div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 2: DATE & DAY REGISTER ================= -->
+      <section class="panel" id="tab-register">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <strong style="font-size:0.95rem;" id="regMonthTitle">तारीख व दिन के अनुसार हिसाब</strong>
+            <span class="pill-tag green tabular" id="regTotalBadge">₹0</span>
+          </div>
+          <div id="registerList"></div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 3: FULL YEAR ACCOUNT ================= -->
+      <section class="panel" id="tab-year">
+        <div class="card">
+          <div class="month-bar">
+            <div class="month-nav">
+              <button type="button" class="icon-circle" id="prevYearBtn" aria-label="Previous Year">‹</button>
+              <span class="month-label tabular" id="activeYearLabel">2026</span>
+              <button type="button" class="icon-circle" id="nextYearBtn" aria-label="Next Year">›</button>
+            </div>
+            <span class="pill-tag green" data-i18n="yearlyTag">वार्षिक हिसाब</span>
+          </div>
+
+          <div class="portfolio-amount tabular" id="yTotalBill">₹0</div>
+          <div class="portfolio-sub">
+            <span class="pill-tag green tabular" id="yTotalLitres">0 L</span>
+            <span class="pill-tag red tabular" id="yTotalAbsent">0 नागा</span>
+            <span class="pill-tag blue tabular" id="yTotalExtra">+0 L एक्स्ट्रा</span>
+          </div>
+
+          <div class="year-chart" id="yearBarChart"></div>
+          <div id="yearMonthList"></div>
+        </div>
+      </section>
+
+      <footer class="creator-credit">Created by <strong>Shubham</strong></footer>
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav class="bottom-nav">
+      <div class="bottom-nav-inner">
+        <button type="button" class="nav-btn active" data-tab="month">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          <span data-i18n="navMonth">महीना</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-tab="register">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+          </svg>
+          <span data-i18n="navRegister">तारीख/दिन</span>
+        </button>
+
+        <button type="button" class="nav-btn" data-tab="year">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+          <span data-i18n="navYear">पूरा साल</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ================= DAY EDITOR MODAL ================= -->
+  <div class="modal-bg" id="dayModal">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-title" id="modalDateTitle">22 दिसंबर 2026</div>
+          <div class="sheet-sub" id="modalDaySub">मंगलवार</div>
+        </div>
+        <button type="button" class="icon-circle" id="closeDayModal">×</button>
+      </div>
+
+      <div class="mode-grid">
+        <button type="button" class="mode-btn" id="modeNormal" data-i18n="normalBtn">सामान्य</button>
+        <button type="button" class="mode-btn" id="modeAbsent" data-i18n="absentBtn">नागा (0 L)</button>
+        <button type="button" class="mode-btn" id="modeCustom" data-i18n="extraBtn">एक्स्ट्रा / बदलें</button>
+      </div>
+
+      <div id="customQtyWrap" style="display:none; margin-bottom:14px;">
+        <div class="field" style="margin-bottom:8px;">
+          <label for="modalQtyInput" data-i18n="totalTakenLbl">उस दिन कुल कितना दूध लिया (लीटर में संख्या लिखें) *</label>
+          <div class="preset-row" id="extraPresets"></div>
+          <input type="number" id="modalQtyInput" class="input tabular" step="0.25" min="0.25" placeholder="2.5" />
+        </div>
+        <div style="font-size:0.78rem; color:var(--extra); font-weight:700;" id="modalCalcPreview" class="tabular"></div>
+      </div>
+
+      <button type="button" class="btn-groww" id="saveDayBtn" data-i18n="saveDayBtn">सेव करें ✓</button>
+    </div>
+  </div>
+
+  <!-- ================= EDIT PLAN MODAL ================= -->
+  <div class="modal-bg" id="planModal">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title" data-i18n="editPlanTitle">दूध प्लान बदलें</div>
+        <button type="button" class="icon-circle" id="closePlanModal">×</button>
+      </div>
+      <form id="editPlanForm">
+        <div class="row-2">
+          <div class="field">
+            <label for="epRate" data-i18n="rateLbl">दूध का रेट (₹ / लीटर) *</label>
+            <input type="number" id="epRate" class="input tabular" min="1" step="any" required />
+          </div>
+          <div class="field">
+            <label for="epQty" data-i18n="dailyQtyLbl">रोज़ की मात्रा (लीटर) *</label>
+            <input type="number" id="epQty" class="input tabular" min="0.25" step="0.25" required />
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="epStart" data-i18n="startDateLbl">शुरू करने की तारीख *</label>
+            <input type="date" id="epStart" class="input tabular" required />
+          </div>
+          <div class="field">
+            <label for="epVendor" data-i18n="vendorLbl">डेयरी / नाम (वैकल्पिक)</label>
+            <input type="text" id="epVendor" class="input" autocomplete="off" />
+          </div>
+        </div>
+        <button type="submit" class="btn-groww" data-i18n="saveDayBtn">सेव करें ✓</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= FAMILY SHARE LINK MODAL ================= -->
+  <div class="modal-bg" id="shareFamilyModal">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-title" data-i18n="shareFamilyTitle">परिवार के साथ लिंक शेयर करें</div>
+          <div class="sheet-sub" data-i18n="shareFamilySub">घर का कोई भी सदस्य इस लिंक व PIN से एक ही हिसाब देख और अपडेट कर सकता है।</div>
+        </div>
+        <button type="button" class="icon-circle" id="closeShareFamilyModal">×</button>
+      </div>
+      <div class="share-box tabular" id="familyShareUrlBox"></div>
+      <div class="row-2">
+        <button type="button" class="exp-btn" id="copyFamilyLinkBtn" data-i18n="copyLinkBtn">लिंक कॉपी करें</button>
+        <button type="button" class="exp-btn wa" id="waFamilyLinkBtn" data-i18n="waLinkBtn">WhatsApp भेजें</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pdfSheet"></div>
+  <div class="toast" id="toast"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getFirestore,
+      initializeFirestore,
+      persistentLocalCache,
+      persistentMultipleTabManager,
+      doc,
+      getDoc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    // ================= FIREBASE CONFIG (SAME PROJECT AS NYOTA BOOK, SEPARATE COLLECTION) =================
+    const firebaseConfig = {
+      apiKey: "AIzaSyAfyQIpA2zcwQ1FFSWPGHTQTTZ-4ivLNBs",
+      authDomain: "nyota-book.firebaseapp.com",
+      projectId: "nyota-book",
+      storageBucket: "nyota-book.firebasestorage.app",
+      messagingSenderId: "122948843101",
+      appId: "1:122948843101:web:7bca85679c818c03f87fb4",
+      measurementId: "G-PDS4JLF6X3"
+    };
+
+    const COLLECTION_NAME = "hisaab_milk_books";
+    const RECENT_KEY = "hisaabbook_recent_v1";
+    const PREF_KEY = "hisaabbook_prefs_v1";
+
+    const app = initializeApp(firebaseConfig);
+    let db;
+    try {
+      db = initializeFirestore(app, {
+        localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+      });
+    } catch {
+      db = getFirestore(app);
+    }
+
+    const getBookRef = (familyId) => doc(db, COLLECTION_NAME, familyId);
+
+    // ================= TRANSLATIONS =================
+    const MONTHS = {
+      hi: ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"],
+      en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    };
+    const MONTHS_SHORT = {
+      hi: ["जन", "फ़र", "मार्च", "अप्रै", "मई", "जून", "जुला", "अग", "सित", "अक्टू", "नव", "दिस"],
+      en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    };
+    const DAYS_FULL = {
+      hi: ["रविवार", "सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार"],
+      en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+    };
+    const DAYS_SHORT = {
+      hi: ["रवि", "सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि"],
+      en: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+    };
+
+    const I18N = {
+      hi: {
+        tabCreate: "नई बुक बनाएँ",
+        tabJoin: "परिवार ID से खोलें",
+        setupTitle: "अपना दूध हिसाब शुरू करें",
+        setupSub: "एक ID और PIN बनाएँ — घर के सभी सदस्य इसी ID व लिंक से एक ही हिसाब देख व अपडेट कर सकेंगे।",
+        joinTitle: "परिवार की बुक खोलें",
+        joinSub: "अपनी परिवार ID (या शेयर लिंक) और 4-अंक का PIN डालकर लाइव हिसाब खोलें।",
+        familyIdLbl: "परिवार ID चुनें *",
+        familyIdOrLinkLbl: "परिवार ID या लिंक *",
+        pinLbl: "4-अंक का PIN *",
+        rateLbl: "दूध का रेट (₹ / लीटर) *",
+        dailyQtyLbl: "रोज़ की मात्रा (लीटर) *",
+        startDateLbl: "शुरू करने की तारीख *",
+        vendorLbl: "डेयरी / नाम (वैकल्पिक)",
+        vendorPh: "दूधवाला ABC",
+        startBtn: "बुक बनाएँ और शुरू करें",
+        openBookBtn: "बुक खोलें",
+        recentBooksLbl: "हाल की बुक्स",
+        shareFamilyBtn: "परिवार शेयर",
+        editPlan: "प्लान",
+        editPlanTitle: "दूध प्लान बदलें",
+        switchBookBtn: "ID बदलें",
+        daysCounted: "हिसाब के दिन",
+        rateShort: "रेट",
+        dailyShort: "रोज़ाना प्लान",
+        downloadPdfBtn: "📄 PDF डाउनलोड",
+        waPdfBtn: "📲 WhatsApp PDF भेजें",
+        normalBtn: "सामान्य",
+        absentBtn: "नागा (0 L)",
+        extraBtn: "एक्स्ट्रा / बदलें",
+        calTitle: "मासिक कैलेंडर (किसी भी तारीख पर टैप करें)",
+        legNormal: "सामान्य",
+        legAbsent: "नागा (Absent)",
+        legExtra: "एक्स्ट्रा / बदला हुआ",
+        navMonth: "महीना",
+        navRegister: "तारीख/दिन",
+        navYear: "पूरा साल",
+        yearlyTag: "वार्षिक हिसाब",
+        totalTakenLbl: "उस दिन कुल कितना दूध लिया (लीटर में संख्या लिखें) *",
+        saveDayBtn: "सेव करें ✓",
+        shareFamilyTitle: "परिवार के साथ लिंक शेयर करें",
+        shareFamilySub: "घर का कोई भी सदस्य इस लिंक व PIN से एक ही हिसाब देख और अपडेट कर सकता है।",
+        copyLinkBtn: "लिंक कॉपी करें",
+        waLinkBtn: "WhatsApp भेजें",
+        absentWord: "नागा",
+        extraWord: "एक्स्ट्रा",
+        todayWord: "आज",
+        perDay: "/दिन",
+        savedToast: "लाइव सेव हो गया ✓",
+        linkCopied: "परिवार लिंक कॉपी हो गया ✓",
+        pdfSaved: "PDF रिपोर्ट फ़ोन में सेव हो गई ✓",
+        pdfBuilding: "PDF तैयार हो रही है...",
+        noDaysYet: "इस महीने के लिए अभी कोई एंट्री नहीं है। कैलेंडर से किसी भी तारीख पर टैप कर जोड़ें।"
+      },
+      en: {
+        tabCreate: "Create New Book",
+        tabJoin: "Join Family ID",
+        setupTitle: "Start Your Milk Ledger",
+        setupSub: "Set a Family ID & PIN — everyone at home can access and update the same live register.",
+        joinTitle: "Open Family Book",
+        joinSub: "Enter your Family ID (or paste link) and 4-digit PIN to open the shared register.",
+        familyIdLbl: "Choose Family ID *",
+        familyIdOrLinkLbl: "Family ID or Link *",
+        pinLbl: "4-Digit PIN *",
+        rateLbl: "Milk Rate (₹ / Litre) *",
+        dailyQtyLbl: "Daily Quantity (Litres) *",
+        startDateLbl: "Start Date *",
+        vendorLbl: "Dairy / Name (Optional)",
+        vendorPh: "Milkman ABC",
+        startBtn: "Create & Start",
+        openBookBtn: "Open Book",
+        recentBooksLbl: "Recent Books",
+        shareFamilyBtn: "Share Family",
+        editPlan: "Plan",
+        editPlanTitle: "Update Milk Plan",
+        switchBookBtn: "Switch ID",
+        daysCounted: "Days Counted",
+        rateShort: "Rate",
+        dailyShort: "Daily Plan",
+        downloadPdfBtn: "📄 Save PDF",
+        waPdfBtn: "📲 WhatsApp PDF",
+        normalBtn: "Regular",
+        absentBtn: "Absent (0 L)",
+        extraBtn: "Extra / Edit",
+        calTitle: "Monthly Calendar (Tap any date)",
+        legNormal: "Regular",
+        legAbsent: "Absent",
+        legExtra: "Extra / Custom",
+        navMonth: "Month",
+        navRegister: "Date/Day",
+        navYear: "Full Year",
+        yearlyTag: "Yearly Summary",
+        totalTakenLbl: "Total milk taken that day (enter Litres) *",
+        saveDayBtn: "Save ✓",
+        shareFamilyTitle: "Share Family Access Link",
+        shareFamilySub: "Anyone in your family can open and update the same live data with this link & PIN.",
+        copyLinkBtn: "Copy Link",
+        waLinkBtn: "Send on WhatsApp",
+        absentWord: "Absent",
+        extraWord: "Extra",
+        todayWord: "Today",
+        perDay: "/day",
+        savedToast: "Synced live ✓",
+        linkCopied: "Family link copied ✓",
+        pdfSaved: "PDF saved to your device ✓",
+        pdfBuilding: "Generating PDF...",
+        noDaysYet: "No entries for this month yet. Tap any date in the calendar to add."
+      }
+    };
+
+    // ================= APP STATE =================
+    const now = new Date();
+    const toKey = (y, m, d) => `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const todayKey = toKey(now.getFullYear(), now.getMonth(), now.getDate());
+
+    const prefs = JSON.parse(localStorage.getItem(PREF_KEY) || '{"lang":"hi","dark":true}');
+    let lang = prefs.lang || "hi";
+    if (!prefs.dark) document.body.classList.remove("dark");
+
+    let activeFamilyId = null;
+    let unsubscribeDoc = null;
+    let bookData = {
+      pin: "",
+      rate: 60,
+      defaultQty: 1,
+      startDate: todayKey,
+      vendor: "",
+      overrides: {}
+    };
+
+    let viewYear = now.getFullYear();
+    let viewMonth = now.getMonth();
+    let reportYear = now.getFullYear();
+    let editingDateKey = null;
+    let modalMode = "normal";
+
+    const $ = (id) => document.getElementById(id);
+    const t = (k) => (I18N[lang] && I18N[lang][k]) || k;
+    const fmt = (n) => "₹" + (Math.round(Number(n || 0) * 100) / 100).toLocaleString("en-IN");
+    const fmtL = (n) => (Math.round(Number(n || 0) * 100) / 100) + " L";
+    const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const cleanId = (raw) => String(raw || "").trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-_]/g, "");
+
+    function savePrefs() {
+      localStorage.setItem(PREF_KEY, JSON.stringify({ lang, dark: document.body.classList.contains("dark") }));
+    }
+
+    function saveRecentBook(id, title) {
+      let list = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]").filter((b) => b.id !== id);
+      list.unshift({ id, title: title || id });
+      localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 5)));
+      renderRecentBooks();
+    }
+
+    function renderRecentBooks() {
+      const list = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+      $("recentBooksWrap").style.display = list.length ? "block" : "none";
+      $("recentBooksList").innerHTML = list.map((b) => `
+        <div class="recent-item" onclick="window.prefillRecent('${esc(b.id)}')">
+          <div>
+            <div style="font-size:0.86rem; font-weight:700;">${esc(b.title)}</div>
+            <div style="font-size:0.72rem; color:var(--muted);">ID: ${esc(b.id)}</div>
+          </div>
+          <span class="pill-tag green">${lang === "hi" ? "खोलें" : "Open"}</span>
+        </div>`).join("");
+    }
+
+    window.prefillRecent = (fid) => {
+      document.querySelectorAll(".auth-tab").forEach((b) => b.classList.toggle("active", b.dataset.auth === "join"));
+      $("createForm").style.display = "none";
+      $("joinForm").style.display = "block";
+      $("joinId").value = fid;
+      $("joinPin").focus();
+    };
+
+    function toast(msg) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    // ================= DARK / LIGHT MODE =================
+    function syncThemeIcons() {
+      const isDark = document.body.classList.contains("dark");
+      document.querySelectorAll(".theme-toggle").forEach((btn) => {
+        btn.textContent = isDark ? "☀️" : "🌙";
+      });
+    }
+    document.querySelectorAll(".theme-toggle").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.body.classList.toggle("dark");
+        syncThemeIcons();
+        savePrefs();
+      });
+    });
+
+    // ================= LANGUAGE =================
+    function applyLang() {
+      document.documentElement.lang = lang;
+      document.querySelectorAll(".lang-btn").forEach((b) => b.classList.toggle("active", b.dataset.lang === lang));
+      document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+      document.querySelectorAll("[data-placeholder]").forEach((el) => { el.placeholder = t(el.dataset.placeholder); });
+      renderRecentBooks();
+      if (activeFamilyId) renderAll();
+    }
+    document.querySelectorAll(".lang-btn").forEach((b) => {
+      b.addEventListener("click", () => {
+        lang = b.dataset.lang;
+        savePrefs();
+        applyLang();
+      });
+    });
+
+    // ================= AUTH TABS =================
+    document.querySelectorAll(".auth-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mode = btn.dataset.auth;
+        document.querySelectorAll(".auth-tab").forEach((b) => b.classList.toggle("active", b === btn));
+        $("createForm").style.display = mode === "create" ? "block" : "none";
+        $("joinForm").style.display = mode === "join" ? "block" : "none";
+      });
+    });
+
+    // ================= FIRESTORE LIVE SYNC =================
+    async function persistBook() {
+      if (!activeFamilyId) return;
+      try {
+        await setDoc(getBookRef(activeFamilyId), bookData, { merge: true });
+      } catch (err) {
+        console.error("Save error:", err);
+        toast(lang === "hi" ? "सिंक करने में समस्या आई।" : "Sync error.");
+      }
+    }
+
+    function subscribeToFamilyBook(fid) {
+      if (unsubscribeDoc) { unsubscribeDoc(); unsubscribeDoc = null; }
+      activeFamilyId = fid;
+      $("familyIdBadge").textContent = "ID: " + fid;
+      $("setupView").style.display = "none";
+      $("appView").style.display = "block";
+      document.body.classList.add("in-app");
+
+      unsubscribeDoc = onSnapshot(
+        getBookRef(fid),
+        (snap) => {
+          if (snap.exists()) {
+            const d = snap.data();
+            bookData = {
+              pin: String(d.pin || ""),
+              rate: Number(d.rate || 60),
+              defaultQty: Number(d.defaultQty || 1),
+              startDate: d.startDate || todayKey,
+              vendor: d.vendor || "",
+              overrides: d.overrides || {}
+            };
+            saveRecentBook(fid, bookData.vendor || fid);
+            $("syncStatusTxt").textContent = snap.metadata.fromCache
+              ? (lang === "hi" ? "ऑफ़लाइन मोड (सिंक बाकी)" : "Offline mode")
+              : (lang === "hi" ? "लाइव क्लाउड सिंक चालू" : "Live Cloud Sync On");
+            renderAll();
+          }
+        },
+        (err) => {
+          console.error("Snapshot error:", err);
+          $("syncStatusTxt").textContent = lang === "hi" ? "कनेक्शन त्रुटि" : "Connection error";
+        }
+      );
+    }
+
+    // Create New Family Book
+    $("createForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fid = cleanId($("createId").value);
+      const pin = $("createPin").value.trim();
+      const rate = Number($("planRate").value);
+      const qty = Number($("planQty").value);
+      const startDate = $("planStartDate").value || todayKey;
+      const vendor = $("planVendor").value.trim();
+
+      if (fid.length < 3) return toast(lang === "hi" ? "परिवार ID कम से कम 3 अक्षरों की रखें।" : "Family ID must be at least 3 characters.");
+      if (!/^\d{4}$/.test(pin)) return toast(lang === "hi" ? "ठीक 4 अंकों का PIN डालें।" : "Enter a 4-digit PIN.");
+
+      const btn = $("createSubmitBtn");
+      btn.disabled = true;
+
+      try {
+        const existing = await getDoc(getBookRef(fid));
+        if (existing.exists()) {
+          toast(lang === "hi" ? "यह ID पहले से मौजूद है — दूसरी ID चुनें या लॉगिन करें।" : "ID already taken. Choose another or Join.");
+          return;
+        }
+        bookData = { pin, rate, defaultQty: qty, startDate, vendor, overrides: {}, createdAt: new Date().toISOString() };
+        activeFamilyId = fid;
+        await persistBook();
+        saveRecentBook(fid, vendor || fid);
+        sessionStorage.setItem("hb_unlocked_" + fid, pin);
+        try {
+          const u = new URL(location.href);
+          u.searchParams.set("book", fid);
+          history.replaceState({}, "", u);
+        } catch (_) {}
+        subscribeToFamilyBook(fid);
+        toast(t("savedToast"));
+      } catch (err) {
+        console.error(err);
+        toast(lang === "hi" ? "बुक बनाने में दिक्कत आई।" : "Failed to create book.");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Join Existing Family Book
+    $("joinForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      let raw = $("joinId").value.trim();
+      const pin = $("joinPin").value.trim();
+      try {
+        if (raw.includes("?")) {
+          const u = new URL(raw);
+          raw = u.searchParams.get("book") || raw;
+        }
+      } catch (_) {}
+      const fid = cleanId(raw);
+      if (!fid) return toast(lang === "hi" ? "सही परिवार ID डालें।" : "Enter a valid Family ID.");
+
+      const btn = $("joinSubmitBtn");
+      btn.disabled = true;
+
+      try {
+        const snap = await getDoc(getBookRef(fid));
+        if (!snap.exists()) {
+          toast(lang === "hi" ? "यह परिवार ID नहीं मिली।" : "Family ID not found.");
+          return;
+        }
+        const found = snap.data();
+        if (String(found.pin || "") !== pin) {
+          toast(lang === "hi" ? "गलत PIN! कृपया सही PIN डालें।" : "Incorrect PIN.");
+          return;
+        }
+
+        sessionStorage.setItem("hb_unlocked_" + fid, pin);
+        try {
+          const u = new URL(location.href);
+          u.searchParams.set("book", fid);
+          history.replaceState({}, "", u);
+        } catch (_) {}
+        subscribeToFamilyBook(fid);
+      } catch (err) {
+        console.error(err);
+        toast(lang === "hi" ? "लॉगिन में दिक्कत आई।" : "Could not open book.");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Switch Account / ID
+    $("switchAccountBtn").addEventListener("click", () => {
+      if (unsubscribeDoc) { unsubscribeDoc(); unsubscribeDoc = null; }
+      activeFamilyId = null;
+      try {
+        const u = new URL(location.href);
+        u.searchParams.delete("book");
+        history.replaceState({}, "", u);
+      } catch (_) {}
+      $("appView").style.display = "none";
+      $("setupView").style.display = "flex";
+      document.body.classList.remove("in-app");
+      renderRecentBooks();
+    });
+
+    // ================= CORE CALCULATION ENGINE =================
+    function getDayRecord(y, m, d) {
+      const key = toKey(y, m, d);
+      const ov = bookData.overrides && bookData.overrides[key];
+      const start = bookData.startDate || todayKey;
+
+      if (ov) {
+        if (ov.status === "absent") {
+          return { key, status: "absent", qty: 0, amount: 0, extra: 0, counted: true };
+        }
+        if (ov.status === "custom") {
+          const q = Number(ov.qty) || 0;
+          const extra = Math.max(0, q - bookData.defaultQty);
+          return { key, status: "custom", qty: q, amount: q * bookData.rate, extra, counted: true };
+        }
+        if (ov.status === "normal") {
+          const q = Number(bookData.defaultQty) || 0;
+          return { key, status: "normal", qty: q, amount: q * bookData.rate, extra: 0, counted: true };
+        }
+      }
+
+      if (key >= start && key <= todayKey) {
+        const q = Number(bookData.defaultQty) || 0;
+        return { key, status: "normal", qty: q, amount: q * bookData.rate, extra: 0, counted: true };
+      }
+
+      return { key, status: "unmarked", qty: 0, amount: 0, extra: 0, counted: false };
+    }
+
+    function computeMonthStats(y, m) {
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      let totalLitres = 0, totalBill = 0, absentDays = 0, extraLitres = 0, activeDays = 0;
+      const days = [];
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const rec = getDayRecord(y, m, d);
+        rec.dayNum = d;
+        rec.dayOfWeek = new Date(y, m, d).getDay();
+        days.push(rec);
+
+        if (rec.counted) {
+          totalLitres += rec.qty;
+          totalBill += rec.amount;
+          extraLitres += rec.extra;
+          if (rec.status === "absent") absentDays++;
+          else activeDays++;
+        }
+      }
+
+      return {
+        daysInMonth,
+        totalLitres: Math.round(totalLitres * 100) / 100,
+        totalBill: Math.round(totalBill * 100) / 100,
+        absentDays,
+        extraLitres: Math.round(extraLitres * 100) / 100,
+        activeDays,
+        days
+      };
+    }
+
+    // ================= RENDERING =================
+    function renderAll() {
+      $("headerTitle").textContent = bookData.vendor || "HisaabBook";
+      $("headerPlanSub").textContent = `₹${bookData.rate}/L • ${bookData.defaultQty}L${t("perDay")}`;
+
+      const stats = computeMonthStats(viewYear, viewMonth);
+      $("activeMonthLabel").textContent = `${MONTHS[lang][viewMonth]} ${viewYear}`;
+      $("mTotalBill").textContent = fmt(stats.totalBill);
+      $("mTotalLitres").textContent = fmtL(stats.totalLitres);
+      $("mAbsentTag").textContent = `${stats.absentDays} ${t("absentWord")}`;
+      $("mExtraTag").textContent = `+${fmtL(stats.extraLitres)} ${t("extraWord")}`;
+      $("mActiveDays").textContent = stats.activeDays;
+      $("mRateVal").textContent = `₹${bookData.rate}/L`;
+      $("mDefaultQty").textContent = fmtL(bookData.defaultQty);
+
+      renderTodayCard();
+      renderCalendar(stats);
+      renderRegisterList(stats);
+      renderYearView();
+    }
+
+    function renderTodayCard() {
+      const rec = getDayRecord(now.getFullYear(), now.getMonth(), now.getDate());
+      const dName = DAYS_FULL[lang][now.getDay()];
+      $("todayLabel").textContent = `${t("todayWord")} • ${now.getDate()} ${MONTHS_SHORT[lang][now.getMonth()]}, ${dName}`;
+
+      const badge = $("todayStatusBadge");
+      badge.className = "pill-tag tabular " + (rec.status === "absent" ? "red" : rec.status === "custom" ? "blue" : "green");
+      badge.textContent = rec.status === "absent" ? t("absentWord") : rec.counted ? `${fmtL(rec.qty)} (${fmt(rec.amount)})` : "—";
+
+      $("todayNormalBtn").className = "quick-btn " + (rec.status === "normal" ? "active-normal" : "");
+      $("todayAbsentBtn").className = "quick-btn " + (rec.status === "absent" ? "active-absent" : "");
+      $("todayExtraBtn").className = "quick-btn " + (rec.status === "custom" ? "active-extra" : "");
+    }
+
+    $("todayNormalBtn").addEventListener("click", async () => {
+      bookData.overrides[todayKey] = { status: "normal", qty: bookData.defaultQty };
+      renderAll();
+      await persistBook();
+      toast(t("savedToast"));
+    });
+
+    $("todayAbsentBtn").addEventListener("click", async () => {
+      bookData.overrides[todayKey] = { status: "absent", qty: 0 };
+      renderAll();
+      await persistBook();
+      toast(t("savedToast"));
+    });
+
+    $("todayExtraBtn").addEventListener("click", () => {
+      openDayModal(now.getFullYear(), now.getMonth(), now.getDate(), "custom");
+    });
+
+    function renderCalendar(stats) {
+      $("calWeekdays").innerHTML = DAYS_SHORT[lang].map((d) => `<div>${d}</div>`).join("");
+      const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+      let html = "";
+      for (let i = 0; i < firstDay; i++) html += `<div class="cal-cell empty-cell"></div>`;
+
+      stats.days.forEach((rec) => {
+        const isToday = rec.key === todayKey;
+        const stClass =
+          rec.status === "absent" ? "st-absent" :
+          rec.status === "custom" ? "st-extra" :
+          rec.status === "normal" ? "st-normal" : "unmarked";
+
+        const qtyText = rec.status === "absent" ? "0L" : rec.counted ? `${rec.qty}L` : "—";
+
+        html += `
+          <button type="button" class="cal-cell ${stClass} ${isToday ? "is-today" : ""}" onclick="window.openDay(${viewYear}, ${viewMonth}, ${rec.dayNum})">
+            <span class="cal-num tabular">${rec.dayNum}</span>
+            <span class="cal-qty tabular">${qtyText}</span>
+          </button>`;
+      });
+      $("calGrid").innerHTML = html;
+    }
+
+    function renderRegisterList(stats) {
+      $("regMonthTitle").textContent = `${MONTHS[lang][viewMonth]} ${viewYear}`;
+      $("regTotalBadge").textContent = `${fmtL(stats.totalLitres)} • ${fmt(stats.totalBill)}`;
+
+      const countedDays = stats.days.filter((d) => d.counted).reverse();
+      if (!countedDays.length) {
+        $("registerList").innerHTML = `<div style="text-align:center; padding:24px; color:var(--dim); font-size:0.84rem;">${t("noDaysYet")}</div>`;
+        return;
+      }
+
+      $("registerList").innerHTML = countedDays.map((rec) => {
+        const dayName = DAYS_FULL[lang][rec.dayOfWeek];
+        const color = rec.status === "absent" ? "var(--absent)" : rec.status === "custom" ? "var(--extra)" : "var(--groww)";
+        const statusLabel =
+          rec.status === "absent" ? t("absentWord") :
+          rec.status === "custom" ? `${fmtL(rec.qty)} (${t("extraWord")})` :
+          fmtL(rec.qty);
+
+        return `
+          <div class="log-row" onclick="window.openDay(${viewYear}, ${viewMonth}, ${rec.dayNum})">
+            <div>
+              <div class="log-date tabular">${rec.dayNum} ${MONTHS[lang][viewMonth]} ${viewYear}</div>
+              <div class="log-day">${dayName}</div>
+            </div>
+            <div class="log-right tabular">
+              <div class="log-amt">${fmt(rec.amount)}</div>
+              <div class="log-qty" style="color:${color};">${statusLabel}</div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderYearView() {
+      $("activeYearLabel").textContent = reportYear;
+      const monthStats = [];
+      let yLitres = 0, yBill = 0, yAbsent = 0, yExtra = 0, maxBill = 1;
+
+      for (let m = 0; m < 12; m++) {
+        const ms = computeMonthStats(reportYear, m);
+        monthStats.push(ms);
+        yLitres += ms.totalLitres;
+        yBill += ms.totalBill;
+        yAbsent += ms.absentDays;
+        yExtra += ms.extraLitres;
+        if (ms.totalBill > maxBill) maxBill = ms.totalBill;
+      }
+
+      $("yTotalBill").textContent = fmt(yBill);
+      $("yTotalLitres").textContent = fmtL(yLitres);
+      $("yTotalAbsent").textContent = `${yAbsent} ${t("absentWord")}`;
+      $("yTotalExtra").textContent = `+${fmtL(yExtra)} ${t("extraWord")}`;
+
+      $("yearBarChart").innerHTML = monthStats.map((ms, idx) => {
+        const pct = Math.max(4, Math.round((ms.totalBill / maxBill) * 100));
+        const isCur = reportYear === viewYear && idx === viewMonth;
+        return `
+          <div class="bar-col ${isCur ? "active-month" : ""}" onclick="window.jumpToMonth(${reportYear}, ${idx})">
+            <div class="bar-fill" style="height:${ms.totalBill > 0 ? pct : 4}%;"></div>
+            <span class="bar-lbl">${MONTHS_SHORT[lang][idx]}</span>
+          </div>`;
+      }).join("");
+
+      $("yearMonthList").innerHTML = monthStats.map((ms, idx) => `
+        <div class="month-summary-row" onclick="window.jumpToMonth(${reportYear}, ${idx})">
+          <div>
+            <div class="ms-name">${MONTHS[lang][idx]} ${reportYear}</div>
+            <div class="ms-sub tabular">${fmtL(ms.totalLitres)} • ${ms.absentDays} ${t("absentWord")} • +${fmtL(ms.extraLitres)}</div>
+          </div>
+          <div class="ms-amt tabular">${fmt(ms.totalBill)}</div>
+        </div>`).join("");
+    }
+
+    window.jumpToMonth = (y, m) => {
+      viewYear = y;
+      viewMonth = m;
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === "month"));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "tab-month"));
+      renderAll();
+    };
+
+    // ================= NAVIGATION =================
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "tab-" + tab));
+        if (tab === "year") renderYearView();
+      });
+    });
+
+    $("prevMonthBtn").addEventListener("click", () => { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderAll(); });
+    $("nextMonthBtn").addEventListener("click", () => { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } renderAll(); });
+    $("prevYearBtn").addEventListener("click", () => { reportYear--; renderYearView(); });
+    $("nextYearBtn").addEventListener("click", () => { reportYear++; renderYearView(); });
+
+    // ================= DAY EDITOR MODAL =================
+    window.openDay = (y, m, d) => openDayModal(y, m, d, null);
+
+    function openDayModal(y, m, d, forceMode) {
+      const rec = getDayRecord(y, m, d);
+      editingDateKey = rec.key;
+      const dateObj = new Date(y, m, d);
+
+      $("modalDateTitle").textContent = `${d} ${MONTHS[lang][m]} ${y}`;
+      $("modalDaySub").textContent = DAYS_FULL[lang][dateObj.getDay()];
+
+      const mode = forceMode || (rec.status === "absent" ? "absent" : rec.status === "custom" ? "custom" : "normal");
+      setModalMode(mode, rec.qty > 0 ? rec.qty : bookData.defaultQty + 0.5);
+
+      const dQty = Number(bookData.defaultQty) || 1;
+      const presets = [0.5, dQty + 0.5, dQty + 1, dQty + 1.5, dQty + 2].filter((v, i, a) => v > 0 && a.indexOf(v) === i);
+      $("extraPresets").innerHTML = presets.map((val) => `<button type="button" class="preset-pill tabular" data-val="${val}">${val} L</button>`).join("");
+      $("extraPresets").querySelectorAll(".preset-pill").forEach((p) => {
+        p.addEventListener("click", () => {
+          $("modalQtyInput").value = p.dataset.val;
+          updateModalPreview();
+        });
+      });
+
+      $("dayModal").classList.add("open");
+    }
+
+    function setModalMode(mode, initialQty) {
+      modalMode = mode;
+      $("modeNormal").className = "mode-btn " + (mode === "normal" ? "sel-normal" : "");
+      $("modeAbsent").className = "mode-btn " + (mode === "absent" ? "sel-absent" : "");
+      $("modeCustom").className = "mode-btn " + (mode === "custom" ? "sel-extra" : "");
+      $("customQtyWrap").style.display = mode === "custom" ? "block" : "none";
+      if (mode === "custom") {
+        if (initialQty !== undefined) $("modalQtyInput").value = initialQty;
+        updateModalPreview();
+      }
+    }
+
+    function updateModalPreview() {
+      const q = Number($("modalQtyInput").value) || 0;
+      $("modalCalcPreview").textContent = `${fmtL(q)} × ₹${bookData.rate} = ${fmt(q * bookData.rate)}`;
+    }
+
+    $("modalQtyInput").addEventListener("input", updateModalPreview);
+    $("modeNormal").addEventListener("click", () => setModalMode("normal"));
+    $("modeAbsent").addEventListener("click", () => setModalMode("absent"));
+    $("modeCustom").addEventListener("click", () => setModalMode("custom", Number($("modalQtyInput").value) || bookData.defaultQty + 0.5));
+    $("closeDayModal").addEventListener("click", () => $("dayModal").classList.remove("open"));
+    $("dayModal").addEventListener("click", (e) => { if (e.target === $("dayModal")) $("dayModal").classList.remove("open"); });
+
+    $("saveDayBtn").addEventListener("click", async () => {
+      if (!editingDateKey) return;
+      if (modalMode === "normal") {
+        bookData.overrides[editingDateKey] = { status: "normal", qty: bookData.defaultQty };
+      } else if (modalMode === "absent") {
+        bookData.overrides[editingDateKey] = { status: "absent", qty: 0 };
+      } else {
+        const q = Number($("modalQtyInput").value);
+        if (!q || q <= 0) return;
+        bookData.overrides[editingDateKey] = { status: "custom", qty: q };
+      }
+      $("dayModal").classList.remove("open");
+      renderAll();
+      await persistBook();
+      toast(t("savedToast"));
+    });
+
+    // ================= EDIT PLAN MODAL =================
+    $("editPlanBtn").addEventListener("click", () => {
+      $("epRate").value = bookData.rate;
+      $("epQty").value = bookData.defaultQty;
+      $("epStart").value = bookData.startDate || todayKey;
+      $("epVendor").value = bookData.vendor || "";
+      $("planModal").classList.add("open");
+    });
+    $("closePlanModal").addEventListener("click", () => $("planModal").classList.remove("open"));
+    $("planModal").addEventListener("click", (e) => { if (e.target === $("planModal")) $("planModal").classList.remove("open"); });
+
+    $("editPlanForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      bookData.rate = Number($("epRate").value) || 60;
+      bookData.defaultQty = Number($("epQty").value) || 1;
+      bookData.startDate = $("epStart").value || todayKey;
+      bookData.vendor = $("epVendor").value.trim();
+      $("planModal").classList.remove("open");
+      renderAll();
+      await persistBook();
+      toast(t("savedToast"));
+    });
+
+    // ================= FAMILY SHARE MODAL =================
+    function getFamilyShareUrl() {
+      const u = new URL(location.href);
+      u.search = "?book=" + encodeURIComponent(activeFamilyId || "");
+      return u.toString();
+    }
+
+    $("openShareFamilyBtn").addEventListener("click", () => {
+      $("familyShareUrlBox").textContent = `${getFamilyShareUrl()}  (ID: ${activeFamilyId})`;
+      $("shareFamilyModal").classList.add("open");
+    });
+    $("closeShareFamilyModal").addEventListener("click", () => $("shareFamilyModal").classList.remove("open"));
+    $("shareFamilyModal").addEventListener("click", (e) => { if (e.target === $("shareFamilyModal")) $("shareFamilyModal").classList.remove("open"); });
+
+    $("copyFamilyLinkBtn").addEventListener("click", () => {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = getFamilyShareUrl();
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        toast(t("linkCopied"));
+      } catch (_) {}
+    });
+
+    $("waFamilyLinkBtn").addEventListener("click", () => {
+      const msg = `*HisaabBook — ${bookData.vendor || "दूध हिसाब"}*\nFamily ID: *${activeFamilyId}*\nइस लिंक व PIN से परिवार का लाइव दूध हिसाब देखें और अपडेट करें:\n${getFamilyShareUrl()}`;
+      window.open("https://wa.me/?text=" + encodeURIComponent(msg), "_blank");
+    });
+
+    // ================= DIRECT MOBILE PDF & WHATSAPP PDF SHARE =================
+    async function buildMonthlyPdfBlob() {
+      if (typeof html2canvas === "undefined" || typeof window.jspdf === "undefined") {
+        toast(lang === "hi" ? "PDF के लिए इंटरनेट चालू होना ज़रूरी है।" : "Internet required for PDF generation.");
+        return null;
+      }
+
+      const stats = computeMonthStats(viewYear, viewMonth);
+      const counted = stats.days.filter((d) => d.counted);
+      if (!counted.length) {
+        toast(t("noDaysYet"));
+        return null;
+      }
+
+      const mTitle = `${MONTHS[lang][viewMonth]} ${viewYear}`;
+      const sheet = $("pdfSheet");
+
+      sheet.innerHTML = `
+        <div style="border-bottom:2px solid #00b386; padding-bottom:12px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:flex-end;">
+          <div>
+            <div style="font-family:Georgia,serif; font-size:24px; font-weight:800; color:#1e2232;">HisaabBook</div>
+            <div style="font-size:14px; color:#52525b; margin-top:2px;">${esc(bookData.vendor || "दूध हिसाब रजिस्टर")} • ${mTitle}</div>
+          </div>
+          <div style="font-size:12px; color:#6c7080; text-align:right;">
+            ID: ${esc(activeFamilyId)}<br/>रेट: ₹${bookData.rate}/L
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-bottom:16px;">
+          <div style="flex:1; background:#e5faf5; border:1px solid #a7f0dc; border-radius:10px; padding:10px; text-align:center;">
+            <div style="font-size:11px; color:#047857;">कुल बिल / Total Bill</div>
+            <div style="font-size:20px; font-weight:800; color:#047857;">${fmt(stats.totalBill)}</div>
+          </div>
+          <div style="flex:1; background:#f8f9fb; border:1px solid #ebedf0; border-radius:10px; padding:10px; text-align:center;">
+            <div style="font-size:11px; color:#6c7080;">कुल दूध / Total Milk</div>
+            <div style="font-size:18px; font-weight:800; color:#1e2232;">${fmtL(stats.totalLitres)}</div>
+          </div>
+          <div style="flex:1; background:#fff1ee; border:1px solid #ffd0c6; border-radius:10px; padding:10px; text-align:center;">
+            <div style="font-size:11px; color:#eb5b3c;">नागा / Absent</div>
+            <div style="font-size:18px; font-weight:800; color:#eb5b3c;">${stats.absentDays}</div>
+          </div>
+        </div>
+
+        <table style="width:100%; border-collapse:collapse; font-size:12px;">
+          <thead>
+            <tr style="background:#1e2232; color:#ffffff; text-align:left;">
+              <th style="padding:8px; border:1px solid #2c2f3a;">तारीख / Date</th>
+              <th style="padding:8px; border:1px solid #2c2f3a;">दिन / Day</th>
+              <th style="padding:8px; border:1px solid #2c2f3a;">स्थिति / Status</th>
+              <th style="padding:8px; border:1px solid #2c2f3a; text-align:right;">मात्रा (L)</th>
+              <th style="padding:8px; border:1px solid #2c2f3a; text-align:right;">राशि (₹)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${counted.map((r, i) => `
+              <tr style="background:${i % 2 === 0 ? "#ffffff" : "#f8f9fb"};">
+                <td style="padding:7px 8px; border:1px solid #ebedf0; font-weight:700;">${r.dayNum} ${MONTHS[lang][viewMonth]} ${viewYear}</td>
+                <td style="padding:7px 8px; border:1px solid #ebedf0;">${DAYS_FULL[lang][r.dayOfWeek]}</td>
+                <td style="padding:7px 8px; border:1px solid #ebedf0; color:${r.status === "absent" ? "#eb5b3c" : r.status === "custom" ? "#5367ff" : "#00b386"}; font-weight:700;">
+                  ${r.status === "absent" ? t("absentWord") : r.status === "custom" ? t("extraWord") : t("normalBtn")}
+                </td>
+                <td style="padding:7px 8px; border:1px solid #ebedf0; text-align:right;">${fmtL(r.qty)}</td>
+                <td style="padding:7px 8px; border:1px solid #ebedf0; text-align:right; font-weight:700;">${fmt(r.amount)}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+
+        <div style="margin-top:16px; text-align:right; font-size:11px; color:#6c7080;">
+          Generated via HisaabBook • Created by Shubham
+        </div>
+      `;
+
+      const canvas = await html2canvas(sheet, { scale: 2, useCORS: true, backgroundColor: "#ffffff" });
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF("p", "mm", "a4");
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const imgH = (canvas.height * pageW) / canvas.width;
+
+      let left = imgH;
+      let pos = 0;
+      const imgData = canvas.toDataURL("image/jpeg", 0.95);
+      pdf.addImage(imgData, "JPEG", 0, pos, pageW, imgH);
+      left -= pageH;
+      while (left > 0) {
+        pos = left - imgH;
+        pdf.addPage();
+        pdf.addImage(imgData, "JPEG", 0, pos, pageW, imgH);
+        left -= pageH;
+      }
+
+      sheet.innerHTML = "";
+      return {
+        blob: pdf.output("blob"),
+        filename: `HisaabBook-${activeFamilyId}-${viewYear}-${String(viewMonth + 1).padStart(2, "0")}.pdf`,
+        stats,
+        mTitle
+      };
+    }
+
+    $("downloadPdfBtn").addEventListener("click", async () => {
+      const btn = $("downloadPdfBtn");
+      btn.disabled = true;
+      toast(t("pdfBuilding"));
+      try {
+        const res = await buildMonthlyPdfBlob();
+        if (res) {
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(res.blob);
+          a.download = res.filename;
+          a.click();
+          toast(t("pdfSaved"));
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("waPdfBtn").addEventListener("click", async () => {
+      const btn = $("waPdfBtn");
+      btn.disabled = true;
+      toast(t("pdfBuilding"));
+      try {
+        const res = await buildMonthlyPdfBlob();
+        if (!res) return;
+        const file = new File([res.blob], res.filename, { type: "application/pdf" });
+        const summaryText =
+          `🥛 *HisaabBook — ${bookData.vendor || "दूध हिसाब"} (${res.mTitle})*\n` +
+          `${t("daysCounted")}: ${res.stats.activeDays} | ${t("absentWord")}: ${res.stats.absentDays}\n` +
+          `कुल दूध: ${fmtL(res.stats.totalLitres)} × ₹${bookData.rate}/L\n` +
+          `*कुल बिल: ${fmt(res.stats.totalBill)}*`;
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: `HisaabBook - ${res.mTitle}`,
+            text: summaryText
+          });
+        } else {
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(res.blob);
+          a.download = res.filename;
+          a.click();
+          window.open("https://wa.me/?text=" + encodeURIComponent(summaryText), "_blank");
+          toast(t("pdfSaved"));
+        }
+      } catch (err) {
+        if (err && err.name !== "AbortError") console.error(err);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // ================= BOOT & SPLASH SEQUENCE =================
+    async function boot() {
+      $("planStartDate").value = todayKey;
+      syncThemeIcons();
+      applyLang();
+      renderRecentBooks();
+
+      const paramBook = cleanId(new URLSearchParams(location.search).get("book") || "");
+      let autoOpened = false;
+
+      if (paramBook) {
+        const savedPin = sessionStorage.getItem("hb_unlocked_" + paramBook);
+        if (savedPin) {
+          try {
+            const snap = await getDoc(getBookRef(paramBook));
+            if (snap.exists() && String(snap.data().pin || "") === savedPin) {
+              subscribeToFamilyBook(paramBook);
+              autoOpened = true;
+            }
+          } catch (_) {}
+        }
+        if (!autoOpened) {
+          document.querySelectorAll(".auth-tab").forEach((b) => b.classList.toggle("active", b.dataset.auth === "join"));
+          $("createForm").style.display = "none";
+          $("joinForm").style.display = "block";
+          $("joinId").value = paramBook;
+        }
+      }
+
+      if (!autoOpened) {
+        $("setupView").style.display = "flex";
+      }
+
+      setTimeout(() => {
+        $("splashScreen").classList.add("hide");
+      }, 1750);
+    }
+
+    boot();
+  </script>
+</body>
+</html>
