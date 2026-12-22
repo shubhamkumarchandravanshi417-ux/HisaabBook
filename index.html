@@ -360,6 +360,23 @@
     .btn-groww:active { transform: scale(0.98); }
     .btn-groww:disabled { opacity: 0.55; cursor: wait; }
 
+    .link-btn {
+      display: block;
+      width: 100%;
+      margin-top: 10px;
+      padding: 6px;
+      border: none;
+      background: transparent;
+      color: var(--groww);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .link-btn:hover { text-decoration: underline; }
+
     .sync-hint {
       margin-top: 12px;
       font-size: 0.74rem;
@@ -1012,6 +1029,11 @@
           </div>
         </div>
 
+        <div class="field">
+          <label for="createRecovery" data-i18n="recoveryLbl">रिकवरी कोड (PIN भूलने पर काम आएगा) *</label>
+          <input type="text" id="createRecovery" class="input" data-placeholder="recoveryPh" placeholder="जैसे: गाँव का नाम या मोबाइल के अंतिम 4 अंक" required autocomplete="off" />
+        </div>
+
         <button type="submit" class="btn-groww" id="createSubmitBtn" data-i18n="startBtn">बुक बनाएँ और शुरू करें</button>
       </form>
 
@@ -1031,6 +1053,7 @@
         </div>
 
         <button type="submit" class="btn-groww" id="joinSubmitBtn" data-i18n="openBookBtn">बुक खोलें</button>
+        <button type="button" class="link-btn" id="openForgotPinBtn" data-i18n="forgotPinBtn">PIN भूल गए? नया PIN सेट करें</button>
       </form>
 
       <div class="recent-wrap" id="recentBooksWrap" style="display:none;">
@@ -1269,7 +1292,45 @@
             <input type="text" id="epVendor" class="input" autocomplete="off" />
           </div>
         </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="epPin" data-i18n="changePinLbl">नया 4-अंक PIN (वैकल्पिक)</label>
+            <input type="password" id="epPin" class="input tabular" placeholder="••••" maxlength="4" inputmode="numeric" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="epRecovery" data-i18n="recoveryShortLbl">रिकवरी कोड</label>
+            <input type="text" id="epRecovery" class="input" data-placeholder="recoveryShortPh" placeholder="गुप्त शब्द" autocomplete="off" />
+          </div>
+        </div>
         <button type="submit" class="btn-groww" data-i18n="saveDayBtn">सेव करें ✓</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= FORGOT / RESET PIN MODAL ================= -->
+  <div class="modal-bg" id="forgotPinModal">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div>
+          <div class="sheet-title" data-i18n="resetPinTitle">PIN रीसेट करें</div>
+          <div class="sheet-sub" data-i18n="resetPinSub">परिवार ID और अपना रिकवरी कोड डालकर नया 4-अंक का PIN सेट करें।</div>
+        </div>
+        <button type="button" class="icon-circle" id="closeForgotPinModal">×</button>
+      </div>
+      <form id="forgotPinForm">
+        <div class="field">
+          <label for="fpId" data-i18n="familyIdOrLinkLbl">परिवार ID या लिंक *</label>
+          <input type="text" id="fpId" class="input" placeholder="e.g. home101" required autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="fpRecovery" data-i18n="fpRecoveryLbl">रिकवरी कोड (या पुरानी बुक की Start Date: YYYY-MM-DD) *</label>
+          <input type="text" id="fpRecovery" class="input" data-placeholder="fpRecoveryPh" placeholder="रिकवरी कोड या 2026-12-22" required autocomplete="off" />
+        </div>
+        <div class="field">
+          <label for="fpNewPin" data-i18n="newPinLbl">नया 4-अंक का PIN *</label>
+          <input type="password" id="fpNewPin" class="input tabular" placeholder="••••" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" required autocomplete="off" />
+        </div>
+        <button type="submit" class="btn-groww" id="fpSubmitBtn" data-i18n="resetPinBtn">नया PIN सेव करें ✓</button>
       </form>
     </div>
   </div>
@@ -1371,6 +1432,20 @@
         startDateLbl: "शुरू करने की तारीख *",
         vendorLbl: "डेयरी / नाम (वैकल्पिक)",
         vendorPh: "दूधवाला ABC",
+        recoveryLbl: "रिकवरी कोड (PIN भूलने पर काम आएगा) *",
+        recoveryPh: "जैसे: गाँव का नाम या मोबाइल के अंतिम 4 अंक",
+        recoveryShortLbl: "रिकवरी कोड",
+        recoveryShortPh: "गुप्त शब्द",
+        changePinLbl: "नया 4-अंक PIN (वैकल्पिक)",
+        forgotPinBtn: "PIN भूल गए? नया PIN सेट करें",
+        resetPinTitle: "PIN रीसेट करें",
+        resetPinSub: "परिवार ID और अपना रिकवरी कोड डालकर नया 4-अंक का PIN सेट करें।",
+        fpRecoveryLbl: "रिकवरी कोड (या पुरानी बुक की Start Date: YYYY-MM-DD) *",
+        fpRecoveryPh: "रिकवरी कोड या 2026-12-22",
+        newPinLbl: "नया 4-अंक का PIN *",
+        resetPinBtn: "नया PIN सेव करें ✓",
+        pinResetOk: "नया PIN सेट हो गया ✓ अब लॉगिन करें",
+        wrongRecovery: "रिकवरी कोड मेल नहीं खाया! सही कोड डालें।",
         startBtn: "बुक बनाएँ और शुरू करें",
         openBookBtn: "बुक खोलें",
         recentBooksLbl: "हाल की बुक्स",
@@ -1425,6 +1500,20 @@
         startDateLbl: "Start Date *",
         vendorLbl: "Dairy / Name (Optional)",
         vendorPh: "Milkman ABC",
+        recoveryLbl: "Recovery Code (Used to reset forgotten PIN) *",
+        recoveryPh: "e.g. City name or last 4 phone digits",
+        recoveryShortLbl: "Recovery Code",
+        recoveryShortPh: "Secret word",
+        changePinLbl: "New 4-Digit PIN (Optional)",
+        forgotPinBtn: "Forgot PIN? Reset PIN",
+        resetPinTitle: "Reset PIN",
+        resetPinSub: "Enter your Family ID and Recovery Code to set a new 4-digit PIN.",
+        fpRecoveryLbl: "Recovery Code (or Start Date YYYY-MM-DD for old books) *",
+        fpRecoveryPh: "Recovery code or 2026-12-22",
+        newPinLbl: "New 4-Digit PIN *",
+        resetPinBtn: "Save New PIN ✓",
+        pinResetOk: "New PIN saved ✓ You can now log in",
+        wrongRecovery: "Recovery code didn't match. Please try again.",
         startBtn: "Create & Start",
         openBookBtn: "Open Book",
         recentBooksLbl: "Recent Books",
@@ -1480,6 +1569,7 @@
     let bookData = {
       appType: "hisaabbook",
       pin: "",
+      recovery: "",
       rate: 60,
       defaultQty: 1,
       startDate: todayKey,
@@ -1604,6 +1694,7 @@
             bookData = {
               appType: "hisaabbook",
               pin: String(d.pin || ""),
+              recovery: String(d.recovery || ""),
               rate: Number(d.rate || 60),
               defaultQty: Number(d.defaultQty || 1),
               startDate: d.startDate || todayKey,
@@ -1629,6 +1720,7 @@
       e.preventDefault();
       const fid = cleanId($("createId").value);
       const pin = $("createPin").value.trim();
+      const recovery = $("createRecovery").value.trim().toLowerCase();
       const rate = Number($("planRate").value);
       const qty = Number($("planQty").value);
       const startDate = $("planStartDate").value || todayKey;
@@ -1636,6 +1728,7 @@
 
       if (fid.length < 3) return toast(lang === "hi" ? "परिवार ID कम से कम 3 अक्षरों की रखें।" : "Family ID must be at least 3 characters.");
       if (!/^\d{4}$/.test(pin)) return toast(lang === "hi" ? "ठीक 4 अंकों का PIN डालें।" : "Enter a 4-digit PIN.");
+      if (recovery.length < 2) return toast(lang === "hi" ? "कम से कम 2 अक्षरों का रिकवरी कोड डालें।" : "Enter a recovery code (min 2 chars).");
 
       const btn = $("createSubmitBtn");
       btn.disabled = true;
@@ -1649,6 +1742,7 @@
         bookData = {
           appType: "hisaabbook",
           pin,
+          recovery,
           rate,
           defaultQty: qty,
           startDate,
@@ -1668,7 +1762,7 @@
         subscribeToFamilyBook(fid);
         toast(t("savedToast"));
       } catch (err) {
-        console.error("Create error:", err);
+        console.error("Create book error:", err);
         const code = err && err.code ? ` (${err.code})` : "";
         toast(lang === "hi" ? `बुक बनाने में दिक्कत आई${code}` : `Failed to create book${code}`);
       } finally {
@@ -1680,7 +1774,6 @@
     $("joinForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       let raw = $("joinId").value.trim();
-      const pin = $("joinPin").value.trim();
       try {
         if (raw.includes("?")) {
           const u = new URL(raw);
@@ -1688,7 +1781,10 @@
         }
       } catch (_) {}
       const fid = cleanId(raw);
+      const pin = $("joinPin").value.trim();
+
       if (!fid) return toast(lang === "hi" ? "सही परिवार ID डालें।" : "Enter a valid Family ID.");
+      if (!/^\d{4}$/.test(pin)) return toast(lang === "hi" ? "ठीक 4 अंकों का PIN डालें।" : "Enter a 4-digit PIN.");
 
       const btn = $("joinSubmitBtn");
       btn.disabled = true;
@@ -1699,13 +1795,13 @@
           toast(lang === "hi" ? "यह परिवार ID नहीं मिली।" : "Family ID not found.");
           return;
         }
-        const found = snap.data();
-        if (String(found.pin || "") !== pin) {
-          toast(lang === "hi" ? "गलत PIN! कृपया सही PIN डालें।" : "Incorrect PIN.");
+        const d = snap.data();
+        const savedPin = String(d.pin || "");
+        if (savedPin && pin !== savedPin) {
+          toast(lang === "hi" ? "गलत PIN! कृपया सही 4-अंक का PIN डालें।" : "Incorrect PIN! Please try again.");
           return;
         }
-
-        sessionStorage.setItem("hb_unlocked_" + fid, pin);
+        sessionStorage.setItem("hb_unlocked_" + fid, savedPin || pin);
         try {
           const u = new URL(location.href);
           u.searchParams.set("book", fid);
@@ -1713,9 +1809,70 @@
         } catch (_) {}
         subscribeToFamilyBook(fid);
       } catch (err) {
-        console.error("Join error:", err);
+        console.error("Join book error:", err);
         const code = err && err.code ? ` (${err.code})` : "";
-        toast(lang === "hi" ? `लॉगिन में दिक्कत आई${code}` : `Could not open book${code}`);
+        toast(lang === "hi" ? `लॉगिन में दिक्कत आई${code}` : `Login failed${code}`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // ================= FORGOT / RESET PIN =================
+    $("openForgotPinBtn").addEventListener("click", () => {
+      $("fpId").value = $("joinId").value.trim();
+      $("fpRecovery").value = "";
+      $("fpNewPin").value = "";
+      $("forgotPinModal").classList.add("open");
+    });
+    $("closeForgotPinModal").addEventListener("click", () => $("forgotPinModal").classList.remove("open"));
+    $("forgotPinModal").addEventListener("click", (e) => { if (e.target === $("forgotPinModal")) $("forgotPinModal").classList.remove("open"); });
+
+    $("forgotPinForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      let raw = $("fpId").value.trim();
+      try {
+        if (raw.includes("?")) {
+          const u = new URL(raw);
+          raw = u.searchParams.get("book") || raw;
+        }
+      } catch (_) {}
+      const fid = cleanId(raw);
+      const enteredRec = $("fpRecovery").value.trim().toLowerCase();
+      const newPin = $("fpNewPin").value.trim();
+
+      if (!fid) return toast(lang === "hi" ? "सही परिवार ID डालें।" : "Enter a valid Family ID.");
+      if (!/^\d{4}$/.test(newPin)) return toast(lang === "hi" ? "ठीक 4 अंकों का नया PIN डालें।" : "Enter a 4-digit new PIN.");
+
+      const btn = $("fpSubmitBtn");
+      btn.disabled = true;
+
+      try {
+        const ref = getBookRef(fid);
+        const snap = await getDoc(ref);
+        if (!snap.exists()) {
+          toast(lang === "hi" ? "यह परिवार ID नहीं मिली।" : "Family ID not found.");
+          return;
+        }
+        const d = snap.data();
+        const savedRec = String(d.recovery || "").trim().toLowerCase();
+        const savedStart = String(d.startDate || "").trim().toLowerCase();
+
+        // Match saved recovery code, or fallback to startDate for older books created without a recovery code
+        const isMatch = savedRec ? (enteredRec === savedRec) : (savedStart && enteredRec === savedStart);
+        if (!isMatch) {
+          toast(t("wrongRecovery"));
+          return;
+        }
+
+        await setDoc(ref, { pin: newPin }, { merge: true });
+        $("forgotPinModal").classList.remove("open");
+        $("joinId").value = fid;
+        $("joinPin").value = newPin;
+        toast(t("pinResetOk"));
+      } catch (err) {
+        console.error("Reset PIN error:", err);
+        const code = err && err.code ? ` (${err.code})` : "";
+        toast(lang === "hi" ? `PIN रीसेट में दिक्कत आई${code}` : `Reset failed${code}`);
       } finally {
         btn.disabled = false;
       }
@@ -2047,6 +2204,8 @@
       $("epQty").value = bookData.defaultQty;
       $("epStart").value = bookData.startDate || todayKey;
       $("epVendor").value = bookData.vendor || "";
+      $("epPin").value = "";
+      $("epRecovery").value = bookData.recovery || "";
       $("planModal").classList.add("open");
     });
     $("closePlanModal").addEventListener("click", () => $("planModal").classList.remove("open"));
@@ -2054,10 +2213,19 @@
 
     $("editPlanForm").addEventListener("submit", (e) => {
       e.preventDefault();
+      const newPin = $("epPin").value.trim();
+      if (newPin && !/^\d{4}$/.test(newPin)) {
+        return toast(lang === "hi" ? "नया PIN ठीक 4 अंकों का होना चाहिए।" : "New PIN must be 4 digits.");
+      }
       bookData.rate = Number($("epRate").value) || 60;
       bookData.defaultQty = Number($("epQty").value) || 1;
       bookData.startDate = $("epStart").value || todayKey;
       bookData.vendor = $("epVendor").value.trim();
+      bookData.recovery = $("epRecovery").value.trim().toLowerCase();
+      if (newPin) {
+        bookData.pin = newPin;
+        if (activeFamilyId) sessionStorage.setItem("hb_unlocked_" + activeFamilyId, newPin);
+      }
       $("planModal").classList.remove("open");
       saveAndNotify();
     });
