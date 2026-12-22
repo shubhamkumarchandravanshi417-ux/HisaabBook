@@ -755,8 +755,29 @@
 
     .bulk-actions {
       display: grid;
-      grid-template-columns: 1.35fr 1fr;
+      grid-template-columns: 1.2fr 1fr 0.85fr;
       gap: 7px;
+    }
+
+    .btn-clear-day {
+      width: 100%;
+      margin-top: 9px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .btn-clear-day:hover {
+      border-color: var(--absent);
+      color: var(--absent);
+      background: var(--absent-bg);
     }
 
     /* ================= DATE & DAY REGISTER LIST ================= */
@@ -1023,12 +1044,31 @@
       </div>
 
       <div class="auth-tabs">
-        <button type="button" class="auth-tab active" data-auth="create" data-i18n="tabCreate">नई बुक बनाएँ</button>
-        <button type="button" class="auth-tab" data-auth="join" data-i18n="tabJoin">परिवार ID से खोलें</button>
+        <button type="button" class="auth-tab active" data-auth="join" data-i18n="tabJoin">परिवार ID से खोलें</button>
+        <button type="button" class="auth-tab" data-auth="create" data-i18n="tabCreate">नई बुक बनाएँ</button>
       </div>
 
+      <!-- JOIN EXISTING FAMILY BOOK (DEFAULT) -->
+      <form id="joinForm">
+        <h1 class="setup-title" data-i18n="joinTitle">परिवार की बुक खोलें</h1>
+        <p class="setup-sub" data-i18n="joinSub">अपनी परिवार ID (या शेयर लिंक) और 4-अंक का PIN डालकर लाइव हिसाब खोलें।</p>
+
+        <div class="field">
+          <label for="joinId" data-i18n="familyIdOrLinkLbl">परिवार ID या लिंक *</label>
+          <input type="text" id="joinId" class="input" placeholder="e.g. home101" required autocomplete="off" />
+        </div>
+
+        <div class="field">
+          <label for="joinPin" data-i18n="pinLbl">4-अंक का PIN *</label>
+          <input type="password" id="joinPin" class="input tabular" placeholder="••••" maxlength="4" inputmode="numeric" required autocomplete="off" />
+        </div>
+
+        <button type="submit" class="btn-groww" id="joinSubmitBtn" data-i18n="openBookBtn">बुक खोलें</button>
+        <button type="button" class="link-btn" id="openForgotPinBtn" data-i18n="forgotPinBtn">PIN भूल गए? नया PIN सेट करें</button>
+      </form>
+
       <!-- CREATE NEW FAMILY BOOK -->
-      <form id="createForm">
+      <form id="createForm" style="display:none;">
         <h1 class="setup-title" data-i18n="setupTitle">अपना दूध हिसाब शुरू करें</h1>
         <p class="setup-sub" data-i18n="setupSub">एक ID और PIN बनाएँ — घर के सभी सदस्य इसी ID व लिंक से एक ही हिसाब देख व अपडेट कर सकेंगे।</p>
 
@@ -1209,6 +1249,7 @@
             <div class="bulk-actions">
               <button type="button" class="quick-btn active-normal" id="bulkApplyNormalBtn" data-i18n="applyNormalBtn">✓ सामान्य जोड़ें</button>
               <button type="button" class="quick-btn active-absent" id="bulkApplyAbsentBtn" data-i18n="applyAbsentBtn">नागा (0 L)</button>
+              <button type="button" class="quick-btn" id="bulkApplyClearBtn" data-i18n="applyClearBtn">हटाएँ (—)</button>
             </div>
           </div>
 
@@ -1314,6 +1355,7 @@
       </div>
 
       <button type="button" class="btn-groww" id="saveDayBtn" data-i18n="saveDayBtn">सेव करें ✓</button>
+      <button type="button" class="btn-clear-day" id="clearDayBtn" data-i18n="clearDayBtn">एंट्री हटाएँ / खाली करें (—)</button>
     </div>
   </div>
 
@@ -1521,6 +1563,9 @@
         clearSel: "साफ़",
         applyNormalBtn: "✓ सामान्य जोड़ें",
         applyAbsentBtn: "नागा (0 L)",
+        applyClearBtn: "हटाएँ (—)",
+        clearDayBtn: "एंट्री हटाएँ / खाली करें (—)",
+        clearedToast: "तारीख खाली कर दी गई ✓",
         selectedWord: "दिन चुने",
         pickOneDateMsg: "कम से कम 1 तारीख चुनें।",
         legNormal: "सामान्य",
@@ -1597,6 +1642,9 @@
         clearSel: "Clear",
         applyNormalBtn: "✓ Mark Regular",
         applyAbsentBtn: "Mark Absent",
+        applyClearBtn: "Clear (—)",
+        clearDayBtn: "Clear / Unmark Date (—)",
+        clearedToast: "Date cleared ✓",
         selectedWord: "days selected",
         pickOneDateMsg: "Select at least 1 date.",
         legNormal: "Regular",
@@ -1971,6 +2019,9 @@
       const start = bookData.startDate || todayKey;
 
       if (ov) {
+        if (ov.status === "clear") {
+          return { key, status: "unmarked", qty: 0, amount: 0, extra: 0, counted: false };
+        }
         if (ov.status === "absent") {
           return { key, status: "absent", qty: 0, amount: 0, extra: 0, counted: true };
         }
@@ -2139,9 +2190,11 @@
       if (bulkSelected.size === 0) return toast(t("pickOneDateMsg"));
       bulkSelected.forEach((key) => {
         bookData.overrides[key] =
-          status === "absent"
-            ? { status: "absent", qty: 0 }
-            : { status: "normal", qty: bookData.defaultQty };
+          status === "clear"
+            ? { status: "clear", qty: 0 }
+            : status === "absent"
+              ? { status: "absent", qty: 0 }
+              : { status: "normal", qty: bookData.defaultQty };
       });
       bulkSelected.clear();
       bulkMode = false;
@@ -2150,6 +2203,7 @@
 
     $("bulkApplyNormalBtn").addEventListener("click", () => applyBulkStatus("normal"));
     $("bulkApplyAbsentBtn").addEventListener("click", () => applyBulkStatus("absent"));
+    $("bulkApplyClearBtn").addEventListener("click", () => applyBulkStatus("clear"));
 
     function renderRegisterList(stats) {
       $("regMonthTitle").textContent = `${MONTHS[lang][viewMonth]} ${viewYear}`;
@@ -2232,6 +2286,16 @@
     };
 
     // ================= NAVIGATION =================
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "tab-" + target));
+        if (target === "year") renderYearView();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+
     $("prevMonthBtn").addEventListener("click", () => { viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } bulkSelected.clear(); renderAll(); });
     $("nextMonthBtn").addEventListener("click", () => { viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; } bulkSelected.clear(); renderAll(); });
     $("prevYearBtn").addEventListener("click", () => { reportYear--; renderYearView(); });
@@ -2310,6 +2374,20 @@
       }
       $("dayModal").classList.remove("open");
       saveAndNotify();
+    });
+
+    $("clearDayBtn").addEventListener("click", async () => {
+      if (!editingDateKey) return;
+      bookData.overrides[editingDateKey] = { status: "clear", qty: 0 };
+      $("dayModal").classList.remove("open");
+      renderAll();
+      try {
+        await persistBook();
+        toast(t("clearedToast"));
+      } catch (err) {
+        console.error(err);
+        toast(lang === "hi" ? `सिंक त्रुटि (${err.code || "error"})` : `Sync error (${err.code || "error"})`);
+      }
     });
 
     // ================= EDIT PLAN MODAL =================
